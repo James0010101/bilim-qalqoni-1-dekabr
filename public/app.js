@@ -188,11 +188,11 @@ let state = {
 };
 
 function getShieldTier(score) {
-  if (score === 15) return { label: "Oltin immunitet", status: "Mutlaq himoya" };
-  if (score >= 10) return { label: "Mustahkam qalqon", status: "Kuchli himoya" };
-  if (score >= 5) return { label: "Faol himoya", status: "O‘rta himoya" };
-  if (score >= 1) return { label: "Boshlang‘ich nur", status: "Uyg‘onmoqda" };
-  return { label: "Boshlang‘ich", status: "Zaif himoya" };
+  if (score === 15) return { level: 4, label: "Oltin immunitet", status: "Mutlaq himoya" };
+  if (score >= 10) return { level: 3, label: "Mustahkam qalqon", status: "Kuchli himoya" };
+  if (score >= 5) return { level: 2, label: "Faol himoya", status: "O‘rta himoya" };
+  if (score >= 1) return { level: 1, label: "Boshlang‘ich nur", status: "Uyg‘onmoqda" };
+  return { level: 0, label: "Boshlang‘ich", status: "Zaif himoya" };
 }
 
 function renderTicks() {
@@ -223,6 +223,10 @@ function updateShieldUI() {
   if (meterFill) meterFill.style.width = `${pct}%`;
   const defText = $("shieldDefenseText");
   if (defText) defText.textContent = tier.status;
+  const stageStatus = $("shieldStageStatus");
+  if (stageStatus) stageStatus.textContent = `${litCount} / ${total} · ${tier.status}`;
+  const stage = $("shieldStage");
+  if (stage) stage.setAttribute("data-tier", String(tier.level));
 
   if (window.Shield3D) {
     window.Shield3D.update(state.litSegments, litCount);
@@ -355,6 +359,47 @@ async function saveResultToServer() {
   }
 }
 
+let scoreAnimRaf = null;
+
+function animateScoreCount(el, targetScore) {
+  if (!el) return;
+  if (scoreAnimRaf !== null) {
+    cancelAnimationFrame(scoreAnimRaf);
+    scoreAnimRaf = null;
+  }
+  const target = Math.max(0, Number(targetScore) || 0);
+  if (target === 0) {
+    el.textContent = "0";
+    return;
+  }
+  const duration = 680;
+  const start = performance.now();
+  el.textContent = "0";
+
+  function tick(now) {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    el.textContent = String(Math.round(target * eased));
+    if (t < 1) {
+      scoreAnimRaf = requestAnimationFrame(tick);
+    } else {
+      el.textContent = String(target);
+      scoreAnimRaf = null;
+    }
+  }
+  scoreAnimRaf = requestAnimationFrame(tick);
+}
+
+function advanceQuestion() {
+  if (state.chosen === null) return;
+  state.idx++;
+  if (state.idx < QUESTIONS.length) {
+    renderQuestion();
+  } else {
+    finishQuiz();
+  }
+}
+
 function finishQuiz() {
   const total = QUESTIONS.length;
   const pct = Math.round((state.score / total) * 100);
@@ -364,7 +409,16 @@ function finishQuiz() {
   $("resultCard").classList.remove("hidden");
   $("progressBar").style.width = "100%";
 
-  $("scoreVal").textContent = state.score;
+  animateScoreCount($("scoreVal"), state.score);
+  const certPaper = $("certificatePaper") || document.querySelector(".certificate-paper");
+  if (certPaper) {
+    certPaper.classList.remove("high-score");
+    if (state.score >= 10) {
+      void certPaper.offsetWidth;
+      certPaper.classList.add("high-score");
+    }
+  }
+
   $("certFullName").textContent = `${state.firstName} ${state.lastName}`;
   $("certClass").textContent = `Sinf: ${state.classroom}`;
   $("certScore").textContent = `${state.score} / ${total}`;
@@ -418,13 +472,30 @@ $("startForm").addEventListener("submit", (e) => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
-$("nextBtn").addEventListener("click", () => {
-  if (state.chosen === null) return;
-  state.idx++;
-  if (state.idx < QUESTIONS.length) {
-    renderQuestion();
-  } else {
-    finishQuiz();
+$("nextBtn").addEventListener("click", advanceQuestion);
+
+document.addEventListener("keydown", (e) => {
+  const quizCard = $("quizCard");
+  if (!quizCard || quizCard.classList.contains("hidden")) return;
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+
+  const tag = e.target && e.target.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+  const key = e.key.toLowerCase();
+  const keyMap = { "1": 0, "2": 1, "3": 2, "4": 3, a: 0, b: 1, c: 2, d: 3 };
+
+  if (Object.prototype.hasOwnProperty.call(keyMap, key)) {
+    if (state.chosen === null) {
+      e.preventDefault();
+      selectAnswer(keyMap[key]);
+    }
+    return;
+  }
+
+  if ((e.key === "Enter" || e.key === "ArrowRight") && !$("nextBtn").disabled) {
+    e.preventDefault();
+    advanceQuestion();
   }
 });
 

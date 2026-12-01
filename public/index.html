@@ -78,8 +78,9 @@
           <div class="options-list" id="optionsList"></div>
           <div class="feedback-box hidden" id="feedbackBox"></div>
 
-          <div class="actions-bar">
+          <div class="actions-bar quiz-actions">
             <button type="button" class="btn btn-primary" id="nextBtn" disabled>Keyingi savol →</button>
+            <span class="kbd-hint" aria-hidden="true">Klaviatura: <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd> · <kbd>Enter</kbd></span>
           </div>
         </section>
 
@@ -93,8 +94,8 @@
             <div class="save-status" id="saveStatus">Natija saqlanmoqda...</div>
           </div>
 
-          <div class="result-layout" style="margin-top:18px">
-            <div class="certificate-paper">
+          <div class="result-layout">
+            <div class="certificate-paper" id="certificatePaper">
               <div class="certificate-frame">
                 <span class="cert-corner tl"></span>
                 <span class="cert-corner tr"></span>
@@ -104,8 +105,10 @@
                 <div class="cert-top">
                   <div class="cert-top-row">
                     <img src="/logo.webp" alt="Maktab logotipi">
-                    <svg width="26" height="36" viewBox="0 0 26 36" aria-hidden="true">
-                      <path d="M5 33 L11 17 C14 11 19 8 19 5 C19 2.5 16 1 13 1 C10 1 7 2.5 7 5 C7 8 12 11 15 17 L21 33" fill="none" stroke="#be123c" stroke-width="4.2" stroke-linecap="round"/>
+                    <span class="cert-top-divider" aria-hidden="true"></span>
+                    <svg class="cert-ribbon-svg" width="28" height="38" viewBox="0 0 28 38" aria-hidden="true">
+                      <path d="M5.5 34.5 L12 18 C15 11.5 20.5 8.5 20.5 5.2 C20.5 2.7 17.5 1.2 14 1.2 C10.5 1.2 7.5 2.7 7.5 5.2 C7.5 8.5 13 11.5 16 18 L22.5 34.5" fill="none" stroke="#be123c" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+                      <path d="M10.2 5.2 C10.2 3.8 11.8 2.9 14 2.9 C16.2 2.9 17.8 3.8 17.8 5.2" fill="none" stroke="#fb7185" stroke-width="1.1" stroke-linecap="round" opacity="0.65"/>
                     </svg>
                   </div>
                   <div class="cert-school">Mirzo Ulug‘bek nomidagi ixtisoslashtirilgan maktab</div>
@@ -137,9 +140,9 @@
                 </div>
 
                 <div class="cert-footer">
-                  <span id="certDate">1-dekabr</span>
+                  <span class="cert-date" id="certDate">1-dekabr</span>
                   <span class="cert-seal" id="certCode">BQ-2026</span>
-                  <strong>BILIM — ENG KUCHLI HIMOYA</strong>
+                  <strong class="cert-motto">BILIM — ENG KUCHLI HIMOYA</strong>
                 </div>
               </div>
             </div>
@@ -159,7 +162,11 @@
           <div class="shield-level-pill" id="shieldTierLabel">Boshlang‘ich</div>
         </div>
 
-        <div class="shield-stage" id="shieldStage" aria-label="3D immunitet qalqoni va qizil lenta">
+        <div class="shield-stage" id="shieldStage" data-tier="0" aria-label="3D immunitet qalqoni va qizil lenta">
+          <div class="shield-stage-badge">
+            <span class="tier-dot" aria-hidden="true"></span>
+            <span id="shieldStageStatus">0 / 15 · Zaif himoya</span>
+          </div>
           <div class="shield-hint">Qalqonni aylantirish uchun suring</div>
         </div>
 

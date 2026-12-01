@@ -7,6 +7,19 @@ const ALL_CLASSES = [
   "11-A", "11-B"
 ];
 
+const TIER_DEFS = [
+  { key: "t4", label: "Oltin (15/15)", colorClass: "t4" },
+  { key: "t3", label: "Mustahkam (10–14)", colorClass: "t3" },
+  { key: "t2", label: "Faol (5–9)", colorClass: "t2" },
+  { key: "t1", label: "Boshlang‘ich (0–4)", colorClass: "t1" }
+];
+
+const adminState = {
+  allRows: [],
+  filteredRows: [],
+  tierFilter: ""
+};
+
 function showDashboard(show) {
   $("loginCard").classList.toggle("hidden", show);
   $("dashboard").classList.toggle("hidden", !show);
@@ -25,11 +38,36 @@ function tierBadge(score) {
   if (score === 15) return { label: "Oltin immunitet", cls: "t4" };
   if (score >= 10) return { label: "Mustahkam qalqon", cls: "t3" };
   if (score >= 5) return { label: "Faol himoya", cls: "t2" };
-  return { label: "Boshlang‘ich nur", cls: "t1" };
+  if (score >= 1) return { label: "Boshlang‘ich nur", cls: "t1" };
+  return { label: "Boshlang‘ich", cls: "t1" };
+}
+
+function hasActiveFilters() {
+  return Boolean(
+    $("classFilter").value ||
+    $("searchInput").value.trim() ||
+    adminState.tierFilter
+  );
+}
+
+function updateFilterUI() {
+  const clearBtn = $("clearFiltersBtn");
+  if (clearBtn) {
+    clearBtn.classList.toggle("hidden", !hasActiveFilters());
+  }
+}
+
+function clearAllFilters() {
+  $("searchInput").value = "";
+  $("classFilter").value = "";
+  adminState.tierFilter = "";
+  updateFilterUI();
+  loadResults();
 }
 
 function renderClassSummary(rows) {
   const grid = $("classSummaryGrid");
+  const activeClass = $("classFilter").value;
   const stats = {};
   ALL_CLASSES.forEach((c) => (stats[c] = { count: 0, sumPct: 0 }));
   rows.forEach((r) => {
@@ -52,8 +90,9 @@ function renderClassSummary(rows) {
   grid.innerHTML = ALL_CLASSES.map((c) => {
     const st = stats[c];
     const avgPct = st.count ? Math.round(st.sumPct / st.count) : 0;
+    const isActive = activeClass === c ? " active" : "";
     return `
-      <div class="class-stat-card">
+      <button type="button" class="class-stat-card${isActive}" data-class-card="${c}" title="${c} sinfi bo‘yicha filtrlash">
         <div class="class-stat-head">
           <strong>${c}</strong>
           <span>${st.count} ta</span>
@@ -62,57 +101,94 @@ function renderClassSummary(rows) {
           <div class="class-stat-fill" style="width:${avgPct}%"></div>
         </div>
         <div class="class-stat-meta">O‘rtacha: ${avgPct}%</div>
-      </div>
+      </button>
     `;
   }).join("");
+
+  grid.querySelectorAll("[data-class-card]").forEach((card) => {
+    card.addEventListener("click", () => {
+      const cls = card.getAttribute("data-class-card");
+      $("classFilter").value = $("classFilter").value === cls ? "" : cls;
+      loadResults();
+    });
+  });
 }
 
-async function checkAuth() {
-  try {
-    const res = await fetch("/api/admin/me");
-    if (res.ok) {
-      showDashboard(true);
-      await loadResults();
-    } else {
-      showDashboard(false);
-    }
-  } catch {
-    showDashboard(false);
-  }
+function renderTierDistribution(rows) {
+  const track = $("tierDistTrack");
+  const pills = $("tierDistPills");
+  if (!track || !pills) return;
+
+  const counts = { t4: 0, t3: 0, t2: 0, t1: 0 };
+  rows.forEach((r) => {
+    counts[tierBadge(r.score).cls]++;
+  });
+  const total = rows.length;
+
+  track.innerHTML = total === 0
+    ? `<span class="tier-seg empty" style="width:100%"></span>`
+    : TIER_DEFS.map((t) => {
+        const pct = (counts[t.key] / total) * 100;
+        return pct > 0
+          ? `<span class="tier-seg ${t.colorClass}" style="width:${pct.toFixed(2)}%"></span>`
+          : "";
+      }).join("");
+
+  const allActive = adminState.tierFilter === "" ? " active" : "";
+  const buttonsHtml = [
+    `<button type="button" class="tier-filter-btn${allActive}" data-tier="">
+      <span>Barchasi</span>
+      <b>${total}</b>
+    </button>`,
+    ...TIER_DEFS.map((t) => {
+      const count = counts[t.key];
+      const pct = total ? Math.round((count / total) * 100) : 0;
+      const active = adminState.tierFilter === t.key ? " active" : "";
+      return `
+        <button type="button" class="tier-filter-btn ${t.colorClass}${active}" data-tier="${t.key}">
+          <i class="tier-filter-dot"></i>
+          <span>${t.label}</span>
+          <b>${count}</b>
+          <small>${pct}%</small>
+        </button>
+      `;
+    })
+  ].join("");
+
+  pills.innerHTML = buttonsHtml;
+  pills.querySelectorAll("[data-tier]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = btn.getAttribute("data-tier") || "";
+      adminState.tierFilter = adminState.tierFilter === next && next !== "" ? "" : next;
+      applyViewAndRender();
+    });
+  });
 }
 
-async function loadResults() {
-  const classroom = $("classFilter").value;
-  const q = $("searchInput").value.trim();
+function applyViewAndRender() {
   const sortMode = $("sortSelect").value;
-  const params = new URLSearchParams();
-  if (classroom) params.set("classroom", classroom);
-  if (q) params.set("q", q);
+  const allRows = adminState.allRows;
 
-  const alertBox = $("dbAlert");
-  alertBox.classList.add("hidden");
+  renderTierDistribution(allRows);
+  updateFilterUI();
 
-  const res = await fetch(`/api/admin/results?${params.toString()}`);
-  if (res.status === 401) {
-    showDashboard(false);
-    return;
-  }
-  const data = await res.json();
-  if (!res.ok) {
-    alertBox.textContent = data.error || "Ma’lumotlar bazasiga ulanib bo‘lmadi.";
-    alertBox.classList.remove("hidden");
-    $("resultsBody").innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--text-dim)">Ma’lumot yuklanmadi</td></tr>`;
-    renderClassSummary([]);
-    return;
-  }
-
-  let rows = (data.results || []).slice();
-  renderClassSummary(rows);
+  let rows = adminState.tierFilter
+    ? allRows.filter((r) => tierBadge(r.score).cls === adminState.tierFilter)
+    : allRows.slice();
 
   if (sortMode === "score") {
     rows.sort((a, b) => b.score - a.score || b.id - a.id);
   } else if (sortMode === "class") {
     rows.sort((a, b) => a.classroom.localeCompare(b.classroom) || b.score - a.score);
+  }
+
+  adminState.filteredRows = rows;
+
+  const countEl = $("resultsCount");
+  if (countEl) {
+    countEl.textContent = adminState.tierFilter && allRows.length !== rows.length
+      ? `Ko‘rsatilmoqda: ${rows.length} ta (jami ${allRows.length} tadan)`
+      : `Ko‘rsatilmoqda: ${rows.length} ta natija`;
   }
 
   $("kpiTotal").textContent = rows.length;
@@ -128,7 +204,20 @@ async function loadResults() {
 
   const tbody = $("resultsBody");
   if (rows.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--text-dim)">Hozircha natijalar topilmadi</td></tr>`;
+    const filtered = hasActiveFilters();
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="9" class="table-state-cell">
+          <div class="empty-state">
+            <strong>${filtered ? "Tanlangan filtrlar bo‘yicha natija topilmadi" : "Hozircha natijalar mavjud emas"}</strong>
+            <span>${filtered ? "Qidiruv so‘zini yoki sinf/daraja filtrlarini o‘zgartirib ko‘ring." : "O‘quvchilar viktorinani yakunlagach, natijalar shu yerda paydo bo‘ladi."}</span>
+            ${filtered ? '<button type="button" class="btn btn-ghost" id="emptyClearBtn">Filtrlarni tozalash</button>' : ""}
+          </div>
+        </td>
+      </tr>
+    `;
+    const emptyClear = $("emptyClearBtn");
+    if (emptyClear) emptyClear.addEventListener("click", clearAllFilters);
     return;
   }
 
@@ -161,6 +250,122 @@ async function loadResults() {
       if (delRes.ok) loadResults();
     });
   });
+}
+
+async function checkAuth() {
+  try {
+    const res = await fetch("/api/admin/me");
+    if (res.ok) {
+      showDashboard(true);
+      await loadResults();
+    } else {
+      showDashboard(false);
+    }
+  } catch {
+    showDashboard(false);
+  }
+}
+
+async function loadResults() {
+  const classroom = $("classFilter").value;
+  const q = $("searchInput").value.trim();
+  const params = new URLSearchParams();
+  if (classroom) params.set("classroom", classroom);
+  if (q) params.set("q", q);
+
+  const alertBox = $("dbAlert");
+  alertBox.classList.add("hidden");
+  updateFilterUI();
+
+  const refreshBtn = $("refreshBtn");
+  if (refreshBtn) {
+    refreshBtn.disabled = true;
+    refreshBtn.textContent = "Yuklanmoqda...";
+  }
+  $("resultsBody").innerHTML = `<tr><td colspan="9" class="table-state-cell">Natijalar yuklanmoqda...</td></tr>`;
+
+  try {
+    const res = await fetch(`/api/admin/results?${params.toString()}`);
+    if (res.status === 401) {
+      showDashboard(false);
+      return;
+    }
+    const data = await res.json();
+    if (!res.ok) {
+      alertBox.textContent = data.error || "Ma’lumotlar bazasiga ulanib bo‘lmadi.";
+      alertBox.classList.remove("hidden");
+      $("resultsBody").innerHTML = `<tr><td colspan="9" class="table-state-cell">Ma’lumot yuklanmadi</td></tr>`;
+      adminState.allRows = [];
+      renderClassSummary([]);
+      renderTierDistribution([]);
+      return;
+    }
+
+    adminState.allRows = (data.results || []).slice();
+    renderClassSummary(adminState.allRows);
+    applyViewAndRender();
+  } catch {
+    alertBox.textContent = "Server bilan aloqa o‘rnatib bo‘lmadi.";
+    alertBox.classList.remove("hidden");
+    $("resultsBody").innerHTML = `<tr><td colspan="9" class="table-state-cell">Server bilan aloqa xatosi</td></tr>`;
+  } finally {
+    if (refreshBtn) {
+      refreshBtn.disabled = false;
+      refreshBtn.textContent = "Yangilash";
+    }
+  }
+}
+
+async function copySummaryReport() {
+  const rows = adminState.filteredRows;
+  const btn = $("copySummaryBtn");
+  const total = rows.length;
+  const avg = total
+    ? (rows.reduce((s, r) => s + r.score, 0) / total).toFixed(1)
+    : "0";
+  const perfect = rows.filter((r) => r.score === r.total).length;
+  const counts = { t4: 0, t3: 0, t2: 0, t1: 0 };
+  rows.forEach((r) => counts[tierBadge(r.score).cls]++);
+
+  const filters = [];
+  if ($("classFilter").value) filters.push(`Sinf: ${$("classFilter").value}`);
+  if ($("searchInput").value.trim()) filters.push(`Qidiruv: "${$("searchInput").value.trim()}"`);
+  if (adminState.tierFilter) {
+    const def = TIER_DEFS.find((d) => d.key === adminState.tierFilter);
+    if (def) filters.push(`Daraja: ${def.label}`);
+  }
+
+  const lines = [
+    "Bilim Qalqoni — Natijalar hisoboti (1-dekabr)",
+    filters.length ? `Faol filtrlar: ${filters.join(" | ")}` : "Filtrlar: Barcha natijalar",
+    `Jami ishtirokchilar: ${total}`,
+    `O‘rtacha natija: ${avg} / 15`,
+    `Oltin (15/15) natijalar: ${perfect}`,
+    `Eng faol sinf: ${$("kpiTopClass").textContent}`,
+    `Taqsimot: Oltin ${counts.t4} · Mustahkam ${counts.t3} · Faol ${counts.t2} · Boshlang‘ich ${counts.t1}`
+  ];
+  const text = lines.join("\n");
+
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+
+  if (btn) {
+    const orig = btn.textContent;
+    btn.textContent = "Nusxalandi ✓";
+    setTimeout(() => {
+      btn.textContent = orig;
+    }, 1800);
+  }
 }
 
 $("loginForm").addEventListener("submit", async (e) => {
@@ -197,11 +402,15 @@ $("logoutBtn").addEventListener("click", async () => {
 });
 
 $("refreshBtn").addEventListener("click", loadResults);
+$("clearFiltersBtn").addEventListener("click", clearAllFilters);
 $("classFilter").addEventListener("change", loadResults);
-$("sortSelect").addEventListener("change", loadResults);
+$("sortSelect").addEventListener("change", applyViewAndRender);
+$("copySummaryBtn").addEventListener("click", copySummaryReport);
+$("printReportBtn").addEventListener("click", () => window.print());
 
 let searchTimer = null;
 $("searchInput").addEventListener("input", () => {
+  updateFilterUI();
   clearTimeout(searchTimer);
   searchTimer = setTimeout(loadResults, 250);
 });

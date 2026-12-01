@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#09090b">
-  <title>Admin Panel | Bilim Qalqoni</title>
+  <title>Admin panel | Bilim Qalqoni</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <div class="admin-wrap">
-    <header class="topbar">
+    <header class="topbar no-print">
       <div class="brand">
         <img src="/logo.webp" alt="Maktab logotipi">
         <div class="brand-meta">
@@ -23,9 +23,14 @@
       </div>
     </header>
 
+    <div class="admin-print-head print-only">
+      <strong>Mirzo Ulug‘bek nomidagi ixtisoslashtirilgan maktab</strong>
+      <span>Bilim Qalqoni — 1-dekabr viktorina natijalari hisoboti</span>
+    </div>
+
     <!-- Login Card -->
     <section class="card" id="loginCard" style="max-width:420px;margin:48px auto 0">
-      <div class="eyebrow"><span class="ribbon-dot"></span> ADMIN KIRISH</div>
+      <div class="eyebrow"><span class="ribbon-dot"></span> ADMIN PANELIGA KIRISH</div>
       <h2>Tizimga kirish</h2>
       <p class="lead" style="margin-bottom:16px">Natijalarni ko‘rish va Excel faylga yuklab olish uchun login va parolni kiriting.</p>
 
@@ -68,10 +73,19 @@
 
       <div class="class-summary-grid" id="classSummaryGrid"></div>
 
+      <div class="tier-dist-card" id="tierDistCard">
+        <div class="tier-dist-head">
+          <span>Ballar taqsimoti bo‘yicha tezkor filtr</span>
+          <span class="tier-dist-note" id="resultsCount">Ko‘rsatilmoqda: 0 ta natija</span>
+        </div>
+        <div class="tier-dist-track" id="tierDistTrack" aria-hidden="true"></div>
+        <div class="tier-dist-pills" id="tierDistPills"></div>
+      </div>
+
       <div class="alert-banner hidden" id="dbAlert"></div>
 
       <div class="card">
-        <div class="toolbar">
+        <div class="toolbar no-print">
           <div class="toolbar-left">
             <input class="input" id="searchInput" type="search" placeholder="Ism yoki familiya bo‘yicha qidirish..." style="width:230px">
             <select class="select" id="classFilter" style="width:145px">
@@ -93,8 +107,11 @@
               <option value="class">Sinf bo‘yicha</option>
             </select>
             <button type="button" class="btn" id="refreshBtn">Yangilash</button>
+            <button type="button" class="btn btn-ghost hidden" id="clearFiltersBtn">Filtrlarni tozalash</button>
           </div>
-          <div>
+          <div class="toolbar-right">
+            <button type="button" class="btn" id="copySummaryBtn">Hisobotni nusxalash</button>
+            <button type="button" class="btn" id="printReportBtn">Chop etish</button>
             <button type="button" class="btn btn-primary" id="exportBtn">Excel (.xlsx) yuklab olish</button>
           </div>
         </div>
@@ -115,7 +132,7 @@
               </tr>
             </thead>
             <tbody id="resultsBody">
-              <tr><td colspan="9" style="text-align:center;color:var(--text-dim)">Yuklanmoqda...</td></tr>
+              <tr><td colspan="9" class="table-state-cell">Natijalar yuklanmoqda...</td></tr>
             </tbody>
           </table>
         </div>
