@@ -83,7 +83,7 @@
           </div>
         </section>
 
-        <!-- Result & Certificate Card -->
+        <!-- Result & Official Certificate Card -->
         <section class="card hidden" id="resultCard">
           <div class="result-summary no-print">
             <div>
@@ -96,8 +96,18 @@
           <div class="result-layout" style="margin-top:18px">
             <div class="certificate-paper">
               <div class="certificate-frame">
+                <span class="cert-corner tl"></span>
+                <span class="cert-corner tr"></span>
+                <span class="cert-corner bl"></span>
+                <span class="cert-corner br"></span>
+
                 <div class="cert-top">
-                  <img src="/logo.webp" alt="Maktab logotipi">
+                  <div class="cert-top-row">
+                    <img src="/logo.webp" alt="Maktab logotipi">
+                    <svg width="26" height="36" viewBox="0 0 26 36" aria-hidden="true">
+                      <path d="M5 33 L11 17 C14 11 19 8 19 5 C19 2.5 16 1 13 1 C10 1 7 2.5 7 5 C7 8 12 11 15 17 L21 33" fill="none" stroke="#be123c" stroke-width="4.2" stroke-linecap="round"/>
+                    </svg>
+                  </div>
                   <div class="cert-school">Mirzo Ulug‘bek nomidagi ixtisoslashtirilgan maktab</div>
                 </div>
 
@@ -108,7 +118,7 @@
                 <div class="cert-class" id="certClass">Sinf: —</div>
 
                 <p class="cert-body">
-                  «Bilim Qalqoni» interaktiv ma’rifiy viktorinasida faol ishtirok etib, OIV/OITS profilaktikasi va immunitetni asrash bo‘yicha bilim darajasini namoyon etdi.
+                  «Bilim Qalqoni» interaktiv ma’rifiy viktorinasida faol ishtirok etib, OIV/OITS profilaktikasi va immunitetni asrash bo‘yicha yuksak bilim darajasini namoyon etganligi uchun taqdim etiladi.
                 </p>
 
                 <div class="cert-metrics">
@@ -121,13 +131,14 @@
                     <b id="certPercent">0%</b>
                   </div>
                   <div>
-                    <small>Qalqon darajasi</small>
+                    <small>Qalqon maqomi</small>
                     <b id="certTier">Boshlang‘ich</b>
                   </div>
                 </div>
 
                 <div class="cert-footer">
                   <span id="certDate">1-dekabr</span>
+                  <span class="cert-seal" id="certCode">BQ-2026</span>
                   <strong>BILIM — ENG KUCHLI HIMOYA</strong>
                 </div>
               </div>
@@ -160,6 +171,16 @@
           <div class="stat-box">
             <small>Immunitet kuchi</small>
             <b id="shieldPercent">0%</b>
+          </div>
+        </div>
+
+        <div class="shield-meter">
+          <div class="shield-meter-head">
+            <span>Himoya holati</span>
+            <span id="shieldDefenseText">Zaif himoya</span>
+          </div>
+          <div class="shield-meter-track">
+            <div class="shield-meter-fill" id="shieldMeterFill"></div>
           </div>
         </div>
       </aside>

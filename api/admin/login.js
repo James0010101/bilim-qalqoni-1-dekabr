@@ -28,3 +28,4 @@ module.exports = async (req, res) => {
   }
   return res.status(401).json({ ok: false, error: "Login yoki parol noto‘g‘ri" });
 };
+

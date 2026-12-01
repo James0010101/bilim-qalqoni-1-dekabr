@@ -57,16 +57,24 @@
           <b id="kpiAvg">0 / 15</b>
         </div>
         <div class="kpi-card">
-          <small>Maksimal (15/15) natijalar</small>
+          <small>Oltin (15/15) natijalar</small>
           <b id="kpiPerfect">0</b>
         </div>
+        <div class="kpi-card">
+          <small>Eng faol sinf</small>
+          <b id="kpiTopClass">—</b>
+        </div>
       </div>
+
+      <div class="class-summary-grid" id="classSummaryGrid"></div>
+
+      <div class="alert-banner hidden" id="dbAlert"></div>
 
       <div class="card">
         <div class="toolbar">
           <div class="toolbar-left">
-            <input class="input" id="searchInput" type="search" placeholder="Ism yoki familiya bo‘yicha qidirish..." style="width:240px">
-            <select class="select" id="classFilter" style="width:150px">
+            <input class="input" id="searchInput" type="search" placeholder="Ism yoki familiya bo‘yicha qidirish..." style="width:230px">
+            <select class="select" id="classFilter" style="width:145px">
               <option value="">Barcha sinflar</option>
               <option value="7-A">7-A</option>
               <option value="7-B">7-B</option>
@@ -78,6 +86,11 @@
               <option value="10-B">10-B</option>
               <option value="11-A">11-A</option>
               <option value="11-B">11-B</option>
+            </select>
+            <select class="select" id="sortSelect" style="width:165px">
+              <option value="newest">Eng yangilari</option>
+              <option value="score">Eng yuqori ball</option>
+              <option value="class">Sinf bo‘yicha</option>
             </select>
             <button type="button" class="btn" id="refreshBtn">Yangilash</button>
           </div>
@@ -96,12 +109,13 @@
                 <th>Sinf</th>
                 <th>To‘g‘ri javob</th>
                 <th>Foiz</th>
+                <th>Qalqon darajasi</th>
                 <th>Sana va vaqt</th>
                 <th>Amal</th>
               </tr>
             </thead>
             <tbody id="resultsBody">
-              <tr><td colspan="8" style="text-align:center;color:var(--text-dim)">Yuklanmoqda...</td></tr>
+              <tr><td colspan="9" style="text-align:center;color:var(--text-dim)">Yuklanmoqda...</td></tr>
             </tbody>
           </table>
         </div>
@@ -112,4 +126,3 @@
   <script src="/admin.js"></script>
 </body>
 </html>
-

@@ -1,4 +1,11 @@
 const $ = (id) => document.getElementById(id);
+const ALL_CLASSES = [
+  "7-A", "7-B",
+  "8-A", "8-B",
+  "9-A", "9-B",
+  "10-A", "10-B",
+  "11-A", "11-B"
+];
 
 function showDashboard(show) {
   $("loginCard").classList.toggle("hidden", show);
@@ -12,6 +19,52 @@ function escapeHtml(str) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function tierBadge(score) {
+  if (score === 15) return { label: "Oltin immunitet", cls: "t4" };
+  if (score >= 10) return { label: "Mustahkam qalqon", cls: "t3" };
+  if (score >= 5) return { label: "Faol himoya", cls: "t2" };
+  return { label: "Boshlang‘ich nur", cls: "t1" };
+}
+
+function renderClassSummary(rows) {
+  const grid = $("classSummaryGrid");
+  const stats = {};
+  ALL_CLASSES.forEach((c) => (stats[c] = { count: 0, sumPct: 0 }));
+  rows.forEach((r) => {
+    if (stats[r.classroom]) {
+      stats[r.classroom].count++;
+      stats[r.classroom].sumPct += r.percent;
+    }
+  });
+
+  let topClass = "—";
+  let topCount = 0;
+  ALL_CLASSES.forEach((c) => {
+    if (stats[c].count > topCount) {
+      topCount = stats[c].count;
+      topClass = `${c} (${topCount})`;
+    }
+  });
+  $("kpiTopClass").textContent = topClass;
+
+  grid.innerHTML = ALL_CLASSES.map((c) => {
+    const st = stats[c];
+    const avgPct = st.count ? Math.round(st.sumPct / st.count) : 0;
+    return `
+      <div class="class-stat-card">
+        <div class="class-stat-head">
+          <strong>${c}</strong>
+          <span>${st.count} ta</span>
+        </div>
+        <div class="class-stat-bar">
+          <div class="class-stat-fill" style="width:${avgPct}%"></div>
+        </div>
+        <div class="class-stat-meta">O‘rtacha: ${avgPct}%</div>
+      </div>
+    `;
+  }).join("");
 }
 
 async function checkAuth() {
@@ -31,9 +84,13 @@ async function checkAuth() {
 async function loadResults() {
   const classroom = $("classFilter").value;
   const q = $("searchInput").value.trim();
+  const sortMode = $("sortSelect").value;
   const params = new URLSearchParams();
   if (classroom) params.set("classroom", classroom);
   if (q) params.set("q", q);
+
+  const alertBox = $("dbAlert");
+  alertBox.classList.add("hidden");
 
   const res = await fetch(`/api/admin/results?${params.toString()}`);
   if (res.status === 401) {
@@ -41,9 +98,23 @@ async function loadResults() {
     return;
   }
   const data = await res.json();
-  const rows = data.results || [];
+  if (!res.ok) {
+    alertBox.textContent = data.error || "Ma’lumotlar bazasiga ulanib bo‘lmadi.";
+    alertBox.classList.remove("hidden");
+    $("resultsBody").innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--text-dim)">Ma’lumot yuklanmadi</td></tr>`;
+    renderClassSummary([]);
+    return;
+  }
 
-  // KPI
+  let rows = (data.results || []).slice();
+  renderClassSummary(rows);
+
+  if (sortMode === "score") {
+    rows.sort((a, b) => b.score - a.score || b.id - a.id);
+  } else if (sortMode === "class") {
+    rows.sort((a, b) => a.classroom.localeCompare(b.classroom) || b.score - a.score);
+  }
+
   $("kpiTotal").textContent = rows.length;
   if (rows.length > 0) {
     const avg = (rows.reduce((s, r) => s + r.score, 0) / rows.length).toFixed(1);
@@ -57,27 +128,29 @@ async function loadResults() {
 
   const tbody = $("resultsBody");
   if (rows.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--text-dim)">Hozircha natijalar topilmadi</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--text-dim)">Hozircha natijalar topilmadi</td></tr>`;
     return;
   }
 
   tbody.innerHTML = rows
-    .map(
-      (r, idx) => `
-      <tr>
-        <td>${idx + 1}</td>
-        <td>${escapeHtml(r.first_name)}</td>
-        <td>${escapeHtml(r.last_name)}</td>
-        <td><span class="badge-class">${escapeHtml(r.classroom)}</span></td>
-        <td><strong>${r.score}</strong> / ${r.total}</td>
-        <td>${r.percent}%</td>
-        <td style="color:var(--text-muted)">${escapeHtml(r.created_at)}</td>
-        <td>
-          <button type="button" class="btn btn-ghost" data-del="${r.id}" style="padding:4px 8px;font-size:12px">O‘chirish</button>
-        </td>
-      </tr>
-    `
-    )
+    .map((r, idx) => {
+      const tb = tierBadge(r.score);
+      return `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${escapeHtml(r.first_name)}</td>
+          <td>${escapeHtml(r.last_name)}</td>
+          <td><span class="badge-class">${escapeHtml(r.classroom)}</span></td>
+          <td><strong>${r.score}</strong> / ${r.total}</td>
+          <td>${r.percent}%</td>
+          <td><span class="tier-pill ${tb.cls}">${tb.label}</span></td>
+          <td style="color:var(--text-muted)">${escapeHtml(r.created_at)}</td>
+          <td>
+            <button type="button" class="btn btn-ghost" data-del="${r.id}" style="padding:4px 8px;font-size:12px">O‘chirish</button>
+          </td>
+        </tr>
+      `;
+    })
     .join("");
 
   tbody.querySelectorAll("[data-del]").forEach((btn) => {
@@ -125,6 +198,7 @@ $("logoutBtn").addEventListener("click", async () => {
 
 $("refreshBtn").addEventListener("click", loadResults);
 $("classFilter").addEventListener("change", loadResults);
+$("sortSelect").addEventListener("change", loadResults);
 
 let searchTimer = null;
 $("searchInput").addEventListener("input", () => {
@@ -142,4 +216,3 @@ $("exportBtn").addEventListener("click", () => {
 });
 
 checkAuth();
-

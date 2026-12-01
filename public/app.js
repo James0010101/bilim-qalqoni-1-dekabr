@@ -188,11 +188,11 @@ let state = {
 };
 
 function getShieldTier(score) {
-  if (score === 15) return { label: "Oltin immunitet" };
-  if (score >= 10) return { label: "Mustahkam qalqon" };
-  if (score >= 5) return { label: "Faol himoya" };
-  if (score >= 1) return { label: "Boshlang‘ich nur" };
-  return { label: "Boshlang‘ich" };
+  if (score === 15) return { label: "Oltin immunitet", status: "Mutlaq himoya" };
+  if (score >= 10) return { label: "Mustahkam qalqon", status: "Kuchli himoya" };
+  if (score >= 5) return { label: "Faol himoya", status: "O‘rta himoya" };
+  if (score >= 1) return { label: "Boshlang‘ich nur", status: "Uyg‘onmoqda" };
+  return { label: "Boshlang‘ich", status: "Zaif himoya" };
 }
 
 function renderTicks() {
@@ -219,6 +219,10 @@ function updateShieldUI() {
   $("shieldCount").textContent = `${litCount} / ${total}`;
   $("shieldPercent").textContent = `${pct}%`;
   $("liveImmunity").textContent = `Immunitet: ${pct}%`;
+  const meterFill = $("shieldMeterFill");
+  if (meterFill) meterFill.style.width = `${pct}%`;
+  const defText = $("shieldDefenseText");
+  if (defText) defText.textContent = tier.status;
 
   if (window.Shield3D) {
     window.Shield3D.update(state.litSegments, litCount);
@@ -267,6 +271,7 @@ function renderQuestion() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "option-btn";
+    btn.style.animationDelay = `${i * 35}ms`;
 
     const key = document.createElement("span");
     key.className = "option-key";
@@ -366,7 +371,15 @@ function finishQuiz() {
   $("certPercent").textContent = `${pct}%`;
   $("certTier").textContent = tier.label;
   $("certDate").textContent = `1-dekabr · ${new Date().toLocaleDateString("uz-UZ")}`;
+  const codeEl = $("certCode");
+  if (codeEl) {
+    const num = String(Math.floor(1000 + Math.random() * 9000));
+    codeEl.textContent = `№ BQ-2026-${num}`;
+  }
 
+  if (window.Shield3D && typeof window.Shield3D.celebrate === "function") {
+    window.Shield3D.celebrate();
+  }
   saveResultToServer();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }

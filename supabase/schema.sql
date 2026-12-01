@@ -13,3 +13,4 @@ create table if not exists public.results (
 
 create index if not exists results_classroom_idx on public.results (classroom);
 create index if not exists results_created_at_idx on public.results (created_at desc);
+
