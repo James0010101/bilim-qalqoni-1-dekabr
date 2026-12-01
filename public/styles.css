@@ -362,6 +362,62 @@ h2 {
   cursor: pointer;
 }
 
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  background: rgba(16, 185, 129, 0.1);
+  color: #6ee7b7;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.live-pill.paused {
+  border-color: var(--border);
+  background: var(--surface-2);
+  color: var(--text-dim);
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: livePulse 1.6s ease-in-out infinite;
+}
+
+.live-pill.paused .live-dot {
+  background: var(--text-dim);
+  animation: none;
+}
+
+@keyframes livePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+.global-stats-card {
+  margin-bottom: 18px;
+}
+
+.global-stats-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.global-stats-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
 .error-msg {
   margin-top: 12px;
   padding: 10px 12px;

@@ -18,6 +18,7 @@
         </div>
       </div>
       <div class="top-actions">
+        <span class="live-pill hidden" id="liveBadge"><i class="live-dot"></i> <span id="liveText">JONLI · 3s</span></span>
         <a class="btn btn-ghost" href="/">← Viktorinaga qaytish</a>
         <button type="button" class="btn btn-ghost hidden" id="logoutBtn">Chiqish</button>
       </div>
@@ -84,6 +85,35 @@
 
       <div class="alert-banner hidden" id="dbAlert"></div>
 
+      <div class="card global-stats-card hidden" id="globalStatsCard">
+        <div class="global-stats-head">
+          <div>
+            <h3>Umumiy statistika — Barcha sinflar va natijalar</h3>
+            <span class="tier-dist-note" id="globalStatsMeta">Barcha ishtirokchilar bo‘yicha jonli reyting</span>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn btn-ghost" id="showAllInTableBtn">Jadvalda hammasini ko‘rish</button>
+            <button type="button" class="btn btn-ghost" id="closeGlobalStatsBtn">Yopish</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>O‘rin</th>
+                <th>Sinf / Maqom</th>
+                <th>Ishtirokchilar</th>
+                <th>O‘rtacha ball</th>
+                <th>O‘rtacha %</th>
+                <th>15/15 (Oltin)</th>
+                <th>Eng yuqori ball</th>
+              </tr>
+            </thead>
+            <tbody id="globalRankBody"></tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="card">
         <div class="toolbar no-print">
           <div class="toolbar-left">
@@ -107,10 +137,11 @@
               <option value="score">Eng yuqori ball</option>
               <option value="class">Sinf bo‘yicha</option>
             </select>
-            <label class="auto-refresh-toggle" title="Har 15 soniyada yangilash">
-              <input type="checkbox" id="autoRefreshChk">
-              <span>Avto (15s)</span>
+            <label class="auto-refresh-toggle" title="Real-time: har 3 soniyada avtomatik yangilash">
+              <input type="checkbox" id="autoRefreshChk" checked>
+              <span>Real-time (3s)</span>
             </label>
+            <button type="button" class="btn" id="allStatsBtn">Umumiy statistika</button>
             <button type="button" class="btn" id="refreshBtn">Yangilash</button>
             <button type="button" class="btn btn-ghost hidden" id="clearFiltersBtn">Filtrlarni tozalash</button>
           </div>

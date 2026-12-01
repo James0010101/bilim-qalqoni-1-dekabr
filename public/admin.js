@@ -20,30 +20,21 @@ const adminState = {
   filteredRows: [],
   tierFilter: "",
   selectedIds: new Set(),
-  autoRefreshTimer: null
+  autoRefreshTimer: null,
+  lastSnapshot: ""
 };
-
-function updateBulkUI() {
-  const bar = $("bulkBar");
-  const countEl = $("selectedCount");
-  const selectAll = $("selectAllChk");
-  const visibleIds = adminState.filteredRows.map((r) => r.id);
-  const selectedVisible = visibleIds.filter((id) => adminState.selectedIds.has(id));
-
-  if (bar && countEl) {
-    bar.classList.toggle("hidden", adminState.selectedIds.size === 0);
-    countEl.textContent = `${adminState.selectedIds.size} ta natija tanlandi`;
-  }
-  if (selectAll) {
-    selectAll.checked = visibleIds.length > 0 && selectedVisible.length === visibleIds.length;
-    selectAll.indeterminate = selectedVisible.length > 0 && selectedVisible.length < visibleIds.length;
-  }
-}
 
 function showDashboard(show) {
   $("loginCard").classList.toggle("hidden", show);
   $("dashboard").classList.toggle("hidden", !show);
   $("logoutBtn").classList.toggle("hidden", !show);
+  const badge = $("liveBadge");
+  if (badge) badge.classList.toggle("hidden", !show);
+  if (show) {
+    syncAutoRefresh();
+  } else {
+    stopAutoRefresh();
+  }
 }
 
 function escapeHtml(str) {
@@ -81,19 +72,40 @@ function clearAllFilters() {
   $("searchInput").value = "";
   $("classFilter").value = "";
   adminState.tierFilter = "";
-  updateFilterUI();
-  loadResults();
+  renderClassSummary(adminState.allRows);
+  applyViewAndRender();
+}
+
+function updateBulkUI() {
+  const bar = $("bulkBar");
+  const countEl = $("selectedCount");
+  const selectAll = $("selectAllChk");
+  const visibleIds = adminState.filteredRows.map((r) => r.id);
+  const selectedVisible = visibleIds.filter((id) => adminState.selectedIds.has(id));
+
+  if (bar && countEl) {
+    bar.classList.toggle("hidden", adminState.selectedIds.size === 0);
+    countEl.textContent = `${adminState.selectedIds.size} ta natija tanlandi`;
+  }
+  if (selectAll) {
+    selectAll.checked = visibleIds.length > 0 && selectedVisible.length === visibleIds.length;
+    selectAll.indeterminate = selectedVisible.length > 0 && selectedVisible.length < visibleIds.length;
+  }
 }
 
 function renderClassSummary(rows) {
   const grid = $("classSummaryGrid");
   const activeClass = $("classFilter").value;
   const stats = {};
-  ALL_CLASSES.forEach((c) => (stats[c] = { count: 0, sumPct: 0 }));
+  ALL_CLASSES.forEach((c) => (stats[c] = { count: 0, sumPct: 0, sumScore: 0, perfect: 0, best: 0 }));
   rows.forEach((r) => {
-    if (stats[r.classroom]) {
-      stats[r.classroom].count++;
-      stats[r.classroom].sumPct += r.percent;
+    const st = stats[r.classroom];
+    if (st) {
+      st.count++;
+      st.sumPct += r.percent;
+      st.sumScore += r.score;
+      if (r.score === r.total) st.perfect++;
+      if (r.score > st.best) st.best = r.score;
     }
   });
 
@@ -112,7 +124,7 @@ function renderClassSummary(rows) {
     const avgPct = st.count ? Math.round(st.sumPct / st.count) : 0;
     const isActive = activeClass === c ? " active" : "";
     return `
-      <button type="button" class="class-stat-card${isActive}" data-class-card="${c}" title="${c} sinfi bo‘yicha filtrlash">
+      <button type="button" class="class-stat-card${isActive}" data-class-card="${c}" title="${c} bo‘yicha filtrlash">
         <div class="class-stat-head">
           <strong>${c}</strong>
           <span>${st.count} ta</span>
@@ -129,9 +141,48 @@ function renderClassSummary(rows) {
     card.addEventListener("click", () => {
       const cls = card.getAttribute("data-class-card");
       $("classFilter").value = $("classFilter").value === cls ? "" : cls;
-      loadResults();
+      renderClassSummary(adminState.allRows);
+      applyViewAndRender();
     });
   });
+
+  renderGlobalStats(rows, stats);
+}
+
+function renderGlobalStats(rows, statsMap) {
+  const tbody = $("globalRankBody");
+  const meta = $("globalStatsMeta");
+  if (!tbody) return;
+
+  const totalAll = rows.length;
+  const avgAll = totalAll ? (rows.reduce((s, r) => s + r.score, 0) / totalAll).toFixed(1) : "0";
+  const pctAll = totalAll ? Math.round(rows.reduce((s, r) => s + r.percent, 0) / totalAll) : 0;
+  if (meta) {
+    meta.textContent = `Jami: ${totalAll} ta ishtirokchi · Umumiy o‘rtacha: ${avgAll} / 15 (${pctAll}%)`;
+  }
+
+  const ranked = ALL_CLASSES.map((c) => {
+    const st = statsMap[c];
+    const avgScore = st.count ? (st.sumScore / st.count).toFixed(1) : "0.0";
+    const avgPct = st.count ? Math.round(st.sumPct / st.count) : 0;
+    return { cls: c, ...st, avgScore, avgPct };
+  }).sort((a, b) => b.avgPct - a.avgPct || b.count - a.count);
+
+  tbody.innerHTML = ranked
+    .map(
+      (item, idx) => `
+      <tr>
+        <td><strong>#${idx + 1}</strong></td>
+        <td><span class="badge-class">${escapeHtml(item.cls)}</span></td>
+        <td>${item.count} ta</td>
+        <td><strong>${item.avgScore}</strong> / 15</td>
+        <td>${item.avgPct}%</td>
+        <td>${item.perfect} ta</td>
+        <td>${item.count ? `${item.best} / 15` : "—"}</td>
+      </tr>
+    `
+    )
+    .join("");
 }
 
 function renderTierDistribution(rows) {
@@ -187,14 +238,30 @@ function renderTierDistribution(rows) {
 
 function applyViewAndRender() {
   const sortMode = $("sortSelect").value;
+  const classroom = $("classFilter").value;
+  const q = $("searchInput").value.trim().toLowerCase();
   const allRows = adminState.allRows;
 
-  renderTierDistribution(allRows);
+  // Global KPIs always reflect real totals across all classes unless filtered in table?
+  // Wait: let's filter rows for the table + tier bar, while class cards show ALL classes!
+  let baseRows = allRows.slice();
+  if (classroom) {
+    baseRows = baseRows.filter((r) => r.classroom === classroom);
+  }
+  if (q) {
+    baseRows = baseRows.filter(
+      (r) =>
+        r.first_name.toLowerCase().includes(q) ||
+        r.last_name.toLowerCase().includes(q)
+    );
+  }
+
+  renderTierDistribution(baseRows);
   updateFilterUI();
 
   let rows = adminState.tierFilter
-    ? allRows.filter((r) => tierBadge(r.score).cls === adminState.tierFilter)
-    : allRows.slice();
+    ? baseRows.filter((r) => tierBadge(r.score).cls === adminState.tierFilter)
+    : baseRows.slice();
 
   if (sortMode === "score") {
     rows.sort((a, b) => b.score - a.score || b.id - a.id);
@@ -206,15 +273,15 @@ function applyViewAndRender() {
 
   const countEl = $("resultsCount");
   if (countEl) {
-    countEl.textContent = adminState.tierFilter && allRows.length !== rows.length
+    countEl.textContent = allRows.length !== rows.length
       ? `Ko‘rsatilmoqda: ${rows.length} ta (jami ${allRows.length} tadan)`
       : `Ko‘rsatilmoqda: ${rows.length} ta natija`;
   }
 
-  $("kpiTotal").textContent = rows.length;
-  if (rows.length > 0) {
-    const avg = (rows.reduce((s, r) => s + r.score, 0) / rows.length).toFixed(1);
-    const perfect = rows.filter((r) => r.score === r.total).length;
+  $("kpiTotal").textContent = allRows.length;
+  if (allRows.length > 0) {
+    const avg = (allRows.reduce((s, r) => s + r.score, 0) / allRows.length).toFixed(1);
+    const perfect = allRows.filter((r) => r.score === r.total).length;
     $("kpiAvg").textContent = `${avg} / 15`;
     $("kpiPerfect").textContent = perfect;
   } else {
@@ -281,7 +348,7 @@ function applyViewAndRender() {
       const delRes = await fetch(`/api/admin/results/${id}`, { method: "DELETE" });
       if (delRes.ok) {
         adminState.selectedIds.delete(id);
-        loadResults();
+        loadResults({ silent: false });
       }
     });
   });
@@ -293,7 +360,7 @@ async function checkAuth() {
     const res = await fetch("/api/admin/me");
     if (res.ok) {
       showDashboard(true);
-      await loadResults();
+      await loadResults({ silent: false });
     } else {
       showDashboard(false);
     }
@@ -302,26 +369,24 @@ async function checkAuth() {
   }
 }
 
-async function loadResults() {
-  const classroom = $("classFilter").value;
-  const q = $("searchInput").value.trim();
-  const params = new URLSearchParams();
-  if (classroom) params.set("classroom", classroom);
-  if (q) params.set("q", q);
-
+async function loadResults({ silent = false } = {}) {
   const alertBox = $("dbAlert");
-  alertBox.classList.add("hidden");
+  if (!silent) {
+    alertBox.classList.add("hidden");
+  }
   updateFilterUI();
 
   const refreshBtn = $("refreshBtn");
-  if (refreshBtn) {
+  if (!silent && refreshBtn) {
     refreshBtn.disabled = true;
     refreshBtn.textContent = "Yuklanmoqda...";
+    if (!adminState.allRows.length) {
+      $("resultsBody").innerHTML = `<tr><td colspan="10" class="table-state-cell">Natijalar yuklanmoqda...</td></tr>`;
+    }
   }
-  $("resultsBody").innerHTML = `<tr><td colspan="10" class="table-state-cell">Natijalar yuklanmoqda...</td></tr>`;
 
   try {
-    const res = await fetch(`/api/admin/results?${params.toString()}`);
+    const res = await fetch("/api/admin/results");
     if (res.status === 401) {
       showDashboard(false);
       return;
@@ -330,25 +395,64 @@ async function loadResults() {
     if (!res.ok) {
       alertBox.textContent = data.error || "Ma’lumotlar bazasiga ulanib bo‘lmadi.";
       alertBox.classList.remove("hidden");
-      $("resultsBody").innerHTML = `<tr><td colspan="10" class="table-state-cell">Ma’lumot yuklanmadi</td></tr>`;
-      adminState.allRows = [];
-      renderClassSummary([]);
-      renderTierDistribution([]);
+      if (!silent) {
+        $("resultsBody").innerHTML = `<tr><td colspan="10" class="table-state-cell">Ma’lumot yuklanmadi</td></tr>`;
+        adminState.allRows = [];
+        renderClassSummary([]);
+        renderTierDistribution([]);
+      }
       return;
     }
 
-    adminState.allRows = (data.results || []).slice();
-    renderClassSummary(adminState.allRows);
-    applyViewAndRender();
+    alertBox.classList.add("hidden");
+    const nextRows = (data.results || []).slice();
+    const snap = JSON.stringify(nextRows);
+
+    const liveText = $("liveText");
+    if (liveText) {
+      const t = new Date().toLocaleTimeString("uz-UZ", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      liveText.textContent = `JONLI · ${t}`;
+    }
+
+    if (snap !== adminState.lastSnapshot || !silent) {
+      adminState.lastSnapshot = snap;
+      adminState.allRows = nextRows;
+      renderClassSummary(adminState.allRows);
+      applyViewAndRender();
+    }
   } catch {
-    alertBox.textContent = "Server bilan aloqa o‘rnatib bo‘lmadi.";
-    alertBox.classList.remove("hidden");
-    $("resultsBody").innerHTML = `<tr><td colspan="10" class="table-state-cell">Server bilan aloqa xatosi</td></tr>`;
+    if (!silent) {
+      alertBox.textContent = "Server bilan aloqa o‘rnatib bo‘lmadi.";
+      alertBox.classList.remove("hidden");
+      $("resultsBody").innerHTML = `<tr><td colspan="10" class="table-state-cell">Server bilan aloqa xatosi</td></tr>`;
+    }
   } finally {
-    if (refreshBtn) {
+    if (!silent && refreshBtn) {
       refreshBtn.disabled = false;
       refreshBtn.textContent = "Yangilash";
     }
+  }
+}
+
+function stopAutoRefresh() {
+  if (adminState.autoRefreshTimer) {
+    clearInterval(adminState.autoRefreshTimer);
+    adminState.autoRefreshTimer = null;
+  }
+}
+
+function syncAutoRefresh() {
+  stopAutoRefresh();
+  const chk = $("autoRefreshChk");
+  const badge = $("liveBadge");
+  const enabled = chk ? chk.checked : false;
+  if (badge) badge.classList.toggle("paused", !enabled);
+  if (enabled) {
+    adminState.autoRefreshTimer = setInterval(() => {
+      if (!$("dashboard").classList.contains("hidden") && !document.hidden) {
+        loadResults({ silent: true });
+      }
+    }, 3000);
   }
 }
 
@@ -374,7 +478,7 @@ async function copySummaryReport() {
   const lines = [
     "Bilim Qalqoni — Natijalar hisoboti (1-dekabr)",
     filters.length ? `Faol filtrlar: ${filters.join(" | ")}` : "Filtrlar: Barcha natijalar",
-    `Jami ishtirokchilar: ${total}`,
+    `Ko‘rsatilgan ishtirokchilar: ${total}`,
     `O‘rtacha natija: ${avg} / 15`,
     `Oltin (15/15) natijalar: ${perfect}`,
     `Eng faol sinf: ${$("kpiTopClass").textContent}`,
@@ -421,7 +525,7 @@ $("loginForm").addEventListener("submit", async (e) => {
     const data = await res.json();
     if (res.ok && data.ok) {
       showDashboard(true);
-      await loadResults();
+      await loadResults({ silent: false });
     } else {
       errBox.textContent = data.error || "Login yoki parol noto‘g‘ri";
       errBox.classList.remove("hidden");
@@ -437,12 +541,37 @@ $("logoutBtn").addEventListener("click", async () => {
   showDashboard(false);
 });
 
-$("refreshBtn").addEventListener("click", loadResults);
+$("refreshBtn").addEventListener("click", () => loadResults({ silent: false }));
 $("clearFiltersBtn").addEventListener("click", clearAllFilters);
-$("classFilter").addEventListener("change", loadResults);
+$("classFilter").addEventListener("change", () => {
+  renderClassSummary(adminState.allRows);
+  applyViewAndRender();
+});
 $("sortSelect").addEventListener("change", applyViewAndRender);
 $("copySummaryBtn").addEventListener("click", copySummaryReport);
 $("printReportBtn").addEventListener("click", () => window.print());
+
+const allStatsBtn = $("allStatsBtn");
+const globalStatsCard = $("globalStatsCard");
+if (allStatsBtn && globalStatsCard) {
+  allStatsBtn.addEventListener("click", () => {
+    const willOpen = globalStatsCard.classList.contains("hidden");
+    globalStatsCard.classList.toggle("hidden", !willOpen);
+    if (willOpen) {
+      globalStatsCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  });
+}
+
+const showAllBtn = $("showAllInTableBtn");
+if (showAllBtn) {
+  showAllBtn.addEventListener("click", clearAllFilters);
+}
+
+const closeStatsBtn = $("closeGlobalStatsBtn");
+if (closeStatsBtn && globalStatsCard) {
+  closeStatsBtn.addEventListener("click", () => globalStatsCard.classList.add("hidden"));
+}
 
 const selectAllEl = $("selectAllChk");
 if (selectAllEl) {
@@ -465,30 +594,20 @@ if (bulkDeleteEl) {
     await Promise.all(ids.map((id) => fetch(`/api/admin/results/${id}`, { method: "DELETE" })));
     adminState.selectedIds.clear();
     bulkDeleteEl.disabled = false;
-    loadResults();
+    loadResults({ silent: false });
   });
 }
 
 const autoRefreshEl = $("autoRefreshChk");
 if (autoRefreshEl) {
-  autoRefreshEl.addEventListener("change", () => {
-    if (adminState.autoRefreshTimer) {
-      clearInterval(adminState.autoRefreshTimer);
-      adminState.autoRefreshTimer = null;
-    }
-    if (autoRefreshEl.checked) {
-      adminState.autoRefreshTimer = setInterval(() => {
-        if (!$("dashboard").classList.contains("hidden")) loadResults();
-      }, 15000);
-    }
-  });
+  autoRefreshEl.addEventListener("change", syncAutoRefresh);
 }
 
 let searchTimer = null;
 $("searchInput").addEventListener("input", () => {
   updateFilterUI();
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(loadResults, 250);
+  searchTimer = setTimeout(applyViewAndRender, 150);
 });
 
 $("exportBtn").addEventListener("click", () => {
