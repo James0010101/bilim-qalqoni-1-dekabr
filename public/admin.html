@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#09090b">
+  <meta name="theme-color" content="#0b1120">
   <title>Admin panel | Bilim Qalqoni</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
@@ -11,7 +11,7 @@
   <div class="admin-wrap">
     <header class="topbar no-print">
       <div class="brand">
-        <img src="/logo.webp" alt="Maktab logotipi">
+        <img src="/logo-header.webp" alt="Maktab logotipi">
         <div class="brand-meta">
           <div class="brand-sub">Boshqaruv paneli</div>
           <div class="brand-title">Bilim Qalqoni — Natijalar monitoringi</div>
@@ -100,12 +100,17 @@
               <option value="10-B">10-B</option>
               <option value="11-A">11-A</option>
               <option value="11-B">11-B</option>
+              <option value="Ustoz">Ustoz</option>
             </select>
             <select class="select" id="sortSelect" style="width:165px">
               <option value="newest">Eng yangilari</option>
               <option value="score">Eng yuqori ball</option>
               <option value="class">Sinf bo‘yicha</option>
             </select>
+            <label class="auto-refresh-toggle" title="Har 15 soniyada yangilash">
+              <input type="checkbox" id="autoRefreshChk">
+              <span>Avto (15s)</span>
+            </label>
             <button type="button" class="btn" id="refreshBtn">Yangilash</button>
             <button type="button" class="btn btn-ghost hidden" id="clearFiltersBtn">Filtrlarni tozalash</button>
           </div>
@@ -116,23 +121,29 @@
           </div>
         </div>
 
+        <div class="bulk-bar hidden no-print" id="bulkBar">
+          <span id="selectedCount">0 ta tanlandi</span>
+          <button type="button" class="btn btn-primary" id="bulkDeleteBtn" style="padding:6px 12px;font-size:12.5px">Tanlanganlarni o‘chirish</button>
+        </div>
+
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
+                <th class="chk-cell no-print"><input type="checkbox" id="selectAllChk" aria-label="Barchasini tanlash"></th>
                 <th>#</th>
                 <th>Ism</th>
                 <th>Familiya</th>
-                <th>Sinf</th>
+                <th>Sinf / Maqom</th>
                 <th>To‘g‘ri javob</th>
                 <th>Foiz</th>
                 <th>Qalqon darajasi</th>
                 <th>Sana va vaqt</th>
-                <th>Amal</th>
+                <th class="no-print">Amal</th>
               </tr>
             </thead>
             <tbody id="resultsBody">
-              <tr><td colspan="9" class="table-state-cell">Natijalar yuklanmoqda...</td></tr>
+              <tr><td colspan="10" class="table-state-cell">Natijalar yuklanmoqda...</td></tr>
             </tbody>
           </table>
         </div>

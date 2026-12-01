@@ -4,7 +4,8 @@ const ALL_CLASSES = [
   "8-A", "8-B",
   "9-A", "9-B",
   "10-A", "10-B",
-  "11-A", "11-B"
+  "11-A", "11-B",
+  "Ustoz"
 ];
 
 const TIER_DEFS = [
@@ -17,8 +18,27 @@ const TIER_DEFS = [
 const adminState = {
   allRows: [],
   filteredRows: [],
-  tierFilter: ""
+  tierFilter: "",
+  selectedIds: new Set(),
+  autoRefreshTimer: null
 };
+
+function updateBulkUI() {
+  const bar = $("bulkBar");
+  const countEl = $("selectedCount");
+  const selectAll = $("selectAllChk");
+  const visibleIds = adminState.filteredRows.map((r) => r.id);
+  const selectedVisible = visibleIds.filter((id) => adminState.selectedIds.has(id));
+
+  if (bar && countEl) {
+    bar.classList.toggle("hidden", adminState.selectedIds.size === 0);
+    countEl.textContent = `${adminState.selectedIds.size} ta natija tanlandi`;
+  }
+  if (selectAll) {
+    selectAll.checked = visibleIds.length > 0 && selectedVisible.length === visibleIds.length;
+    selectAll.indeterminate = selectedVisible.length > 0 && selectedVisible.length < visibleIds.length;
+  }
+}
 
 function showDashboard(show) {
   $("loginCard").classList.toggle("hidden", show);
@@ -207,7 +227,7 @@ function applyViewAndRender() {
     const filtered = hasActiveFilters();
     tbody.innerHTML = `
       <tr>
-        <td colspan="9" class="table-state-cell">
+        <td colspan="10" class="table-state-cell">
           <div class="empty-state">
             <strong>${filtered ? "Tanlangan filtrlar bo‘yicha natija topilmadi" : "Hozircha natijalar mavjud emas"}</strong>
             <span>${filtered ? "Qidiruv so‘zini yoki sinf/daraja filtrlarini o‘zgartirib ko‘ring." : "O‘quvchilar viktorinani yakunlagach, natijalar shu yerda paydo bo‘ladi."}</span>
@@ -218,14 +238,17 @@ function applyViewAndRender() {
     `;
     const emptyClear = $("emptyClearBtn");
     if (emptyClear) emptyClear.addEventListener("click", clearAllFilters);
+    updateBulkUI();
     return;
   }
 
   tbody.innerHTML = rows
     .map((r, idx) => {
       const tb = tierBadge(r.score);
+      const checked = adminState.selectedIds.has(r.id) ? " checked" : "";
       return `
         <tr>
+          <td class="chk-cell no-print"><input type="checkbox" data-chk="${r.id}"${checked} aria-label="Tanlash"></td>
           <td>${idx + 1}</td>
           <td>${escapeHtml(r.first_name)}</td>
           <td>${escapeHtml(r.last_name)}</td>
@@ -234,7 +257,7 @@ function applyViewAndRender() {
           <td>${r.percent}%</td>
           <td><span class="tier-pill ${tb.cls}">${tb.label}</span></td>
           <td style="color:var(--text-muted)">${escapeHtml(r.created_at)}</td>
-          <td>
+          <td class="no-print">
             <button type="button" class="btn btn-ghost" data-del="${r.id}" style="padding:4px 8px;font-size:12px">O‘chirish</button>
           </td>
         </tr>
@@ -242,14 +265,27 @@ function applyViewAndRender() {
     })
     .join("");
 
-  tbody.querySelectorAll("[data-del]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const id = btn.getAttribute("data-del");
-      if (!confirm("Ushbu natijani o‘chirishni tasdiqlaysizmi?")) return;
-      const delRes = await fetch(`/api/admin/results/${id}`, { method: "DELETE" });
-      if (delRes.ok) loadResults();
+  tbody.querySelectorAll("[data-chk]").forEach((chk) => {
+    chk.addEventListener("change", () => {
+      const id = Number(chk.getAttribute("data-chk"));
+      if (chk.checked) adminState.selectedIds.add(id);
+      else adminState.selectedIds.delete(id);
+      updateBulkUI();
     });
   });
+
+  tbody.querySelectorAll("[data-del]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = Number(btn.getAttribute("data-del"));
+      if (!confirm("Ushbu natijani o‘chirishni tasdiqlaysizmi?")) return;
+      const delRes = await fetch(`/api/admin/results/${id}`, { method: "DELETE" });
+      if (delRes.ok) {
+        adminState.selectedIds.delete(id);
+        loadResults();
+      }
+    });
+  });
+  updateBulkUI();
 }
 
 async function checkAuth() {
@@ -282,7 +318,7 @@ async function loadResults() {
     refreshBtn.disabled = true;
     refreshBtn.textContent = "Yuklanmoqda...";
   }
-  $("resultsBody").innerHTML = `<tr><td colspan="9" class="table-state-cell">Natijalar yuklanmoqda...</td></tr>`;
+  $("resultsBody").innerHTML = `<tr><td colspan="10" class="table-state-cell">Natijalar yuklanmoqda...</td></tr>`;
 
   try {
     const res = await fetch(`/api/admin/results?${params.toString()}`);
@@ -294,7 +330,7 @@ async function loadResults() {
     if (!res.ok) {
       alertBox.textContent = data.error || "Ma’lumotlar bazasiga ulanib bo‘lmadi.";
       alertBox.classList.remove("hidden");
-      $("resultsBody").innerHTML = `<tr><td colspan="9" class="table-state-cell">Ma’lumot yuklanmadi</td></tr>`;
+      $("resultsBody").innerHTML = `<tr><td colspan="10" class="table-state-cell">Ma’lumot yuklanmadi</td></tr>`;
       adminState.allRows = [];
       renderClassSummary([]);
       renderTierDistribution([]);
@@ -307,7 +343,7 @@ async function loadResults() {
   } catch {
     alertBox.textContent = "Server bilan aloqa o‘rnatib bo‘lmadi.";
     alertBox.classList.remove("hidden");
-    $("resultsBody").innerHTML = `<tr><td colspan="9" class="table-state-cell">Server bilan aloqa xatosi</td></tr>`;
+    $("resultsBody").innerHTML = `<tr><td colspan="10" class="table-state-cell">Server bilan aloqa xatosi</td></tr>`;
   } finally {
     if (refreshBtn) {
       refreshBtn.disabled = false;
@@ -407,6 +443,46 @@ $("classFilter").addEventListener("change", loadResults);
 $("sortSelect").addEventListener("change", applyViewAndRender);
 $("copySummaryBtn").addEventListener("click", copySummaryReport);
 $("printReportBtn").addEventListener("click", () => window.print());
+
+const selectAllEl = $("selectAllChk");
+if (selectAllEl) {
+  selectAllEl.addEventListener("change", () => {
+    adminState.filteredRows.forEach((r) => {
+      if (selectAllEl.checked) adminState.selectedIds.add(r.id);
+      else adminState.selectedIds.delete(r.id);
+    });
+    applyViewAndRender();
+  });
+}
+
+const bulkDeleteEl = $("bulkDeleteBtn");
+if (bulkDeleteEl) {
+  bulkDeleteEl.addEventListener("click", async () => {
+    const ids = [...adminState.selectedIds];
+    if (!ids.length) return;
+    if (!confirm(`${ids.length} ta tanlangan natijani o‘chirishni tasdiqlaysizmi?`)) return;
+    bulkDeleteEl.disabled = true;
+    await Promise.all(ids.map((id) => fetch(`/api/admin/results/${id}`, { method: "DELETE" })));
+    adminState.selectedIds.clear();
+    bulkDeleteEl.disabled = false;
+    loadResults();
+  });
+}
+
+const autoRefreshEl = $("autoRefreshChk");
+if (autoRefreshEl) {
+  autoRefreshEl.addEventListener("change", () => {
+    if (adminState.autoRefreshTimer) {
+      clearInterval(adminState.autoRefreshTimer);
+      adminState.autoRefreshTimer = null;
+    }
+    if (autoRefreshEl.checked) {
+      adminState.autoRefreshTimer = setInterval(() => {
+        if (!$("dashboard").classList.contains("hidden")) loadResults();
+      }, 15000);
+    }
+  });
+}
 
 let searchTimer = null;
 $("searchInput").addEventListener("input", () => {

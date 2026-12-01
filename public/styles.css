@@ -1,19 +1,19 @@
 :root {
-  --bg: #09090b;
-  --surface: #111114;
-  --surface-2: #18181b;
-  --border: #27272a;
-  --border-strong: #3f3f46;
-  --text: #fafafa;
-  --text-muted: #a1a1aa;
-  --text-dim: #71717a;
+  --bg: #0b1120;
+  --surface: #111a2e;
+  --surface-2: #17233b;
+  --border: #253352;
+  --border-strong: #364970;
+  --text: #f8fafc;
+  --text-muted: #cbd5e1;
+  --text-dim: #94a3b8;
   --crimson: #e11d48;
-  --crimson-soft: rgba(225, 29, 72, 0.14);
+  --crimson-soft: rgba(225, 29, 72, 0.16);
   --green: #10b981;
-  --green-soft: rgba(16, 185, 129, 0.14);
+  --green-soft: rgba(16, 185, 129, 0.15);
   --amber: #f59e0b;
   --gold: #eab308;
-  --tier: #71717a;
+  --tier: #94a3b8;
 }
 
 * {
@@ -26,7 +26,9 @@ html {
 
 body {
   margin: 0;
+  min-height: 100vh;
   background-color: var(--bg);
+  background-image: radial-gradient(ellipse 85% 55% at 50% -12%, #1a2847 0%, #0b1120 65%);
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
   font-size: 15px;
@@ -60,11 +62,9 @@ body {
 }
 
 .brand img {
-  height: 40px;
+  height: 44px;
   width: auto;
-  background: #ffffff;
-  border-radius: 5px;
-  padding: 3px 6px;
+  background: transparent;
   object-fit: contain;
   flex-shrink: 0;
 }
@@ -136,7 +136,7 @@ body {
 }
 
 .btn:hover:not(:disabled) {
-  background: #222226;
+  background: #1f2e4d;
   border-color: var(--border-strong);
 }
 
@@ -309,6 +309,59 @@ h2 {
   color: #ffffff;
 }
 
+.class-btn.ustoz-btn {
+  grid-column: 1 / -1;
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.class-btn.ustoz-btn.active {
+  background: var(--crimson-soft);
+  border-color: var(--crimson);
+}
+
+.bulk-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(225, 29, 72, 0.35);
+  background: var(--crimson-soft);
+  font-size: 13px;
+}
+
+.auto-refresh-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+.auto-refresh-toggle input {
+  accent-color: var(--green);
+  cursor: pointer;
+}
+
+.chk-cell {
+  width: 34px;
+  text-align: center;
+}
+
+.chk-cell input {
+  accent-color: var(--crimson);
+  cursor: pointer;
+}
+
 .error-msg {
   margin-top: 12px;
   padding: 10px 12px;
@@ -366,7 +419,7 @@ h2 {
   border-radius: 8px;
   border: 1px solid var(--border);
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 48%, #221116 0%, #110c0e 54%, #09090b 86%);
+  background: radial-gradient(ellipse at 50% 48%, #1d2b4a 0%, #111a2e 56%, #0b1120 88%);
   transition: border-color 0.35s ease;
 }
 

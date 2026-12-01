@@ -30,7 +30,7 @@ VALID_CLASSES = {
     f"{grade}-{letter}"
     for grade in range(7, 12)
     for letter in ("A", "B")
-}
+} | {"Ustoz"}
 TOTAL_QUESTIONS = 15
 
 

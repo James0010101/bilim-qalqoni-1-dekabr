@@ -3,7 +3,8 @@ const CLASSES = [
   "8-A", "8-B",
   "9-A", "9-B",
   "10-A", "10-B",
-  "11-A", "11-B"
+  "11-A", "11-B",
+  "Ustoz"
 ];
 
 const QUESTIONS = [
@@ -238,8 +239,8 @@ function initClassSelector() {
   CLASSES.forEach((cls) => {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "class-btn";
-    btn.textContent = cls;
+    btn.className = cls === "Ustoz" ? "class-btn ustoz-btn" : "class-btn";
+    btn.textContent = cls === "Ustoz" ? "Ustoz (O‘qituvchi)" : cls;
     btn.onclick = () => {
       state.classroom = cls;
       [...grid.children].forEach((b) => b.classList.remove("active"));
@@ -420,7 +421,8 @@ function finishQuiz() {
   }
 
   $("certFullName").textContent = `${state.firstName} ${state.lastName}`;
-  $("certClass").textContent = `Sinf: ${state.classroom}`;
+  $("certClass").textContent =
+    state.classroom === "Ustoz" ? "Maqom: Ustoz" : `Sinf: ${state.classroom}`;
   $("certScore").textContent = `${state.score} / ${total}`;
   $("certPercent").textContent = `${pct}%`;
   $("certTier").textContent = tier.label;
@@ -454,7 +456,7 @@ $("startForm").addEventListener("submit", (e) => {
     return;
   }
   if (!state.classroom) {
-    showError("Iltimos, sinfingizni tanlang (7-A dan 11-B gacha).");
+    showError("Iltimos, sinfingizni yoki maqomingizni (Ustoz) tanlang.");
     return;
   }
 

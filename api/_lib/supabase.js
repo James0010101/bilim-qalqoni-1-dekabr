@@ -3,7 +3,8 @@ const VALID_CLASSES = new Set([
   "8-A", "8-B",
   "9-A", "9-B",
   "10-A", "10-B",
-  "11-A", "11-B"
+  "11-A", "11-B",
+  "Ustoz"
 ]);
 
 function getConfig() {
