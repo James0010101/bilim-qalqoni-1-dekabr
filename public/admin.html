@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#09090b">
+  <title>Admin Panel | Bilim Qalqoni</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="admin-wrap">
+    <header class="topbar">
+      <div class="brand">
+        <img src="/logo.webp" alt="Maktab logotipi">
+        <div class="brand-meta">
+          <div class="brand-sub">Boshqaruv paneli</div>
+          <div class="brand-title">Bilim Qalqoni — Natijalar monitoringi</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <a class="btn btn-ghost" href="/">← Viktorinaga qaytish</a>
+        <button type="button" class="btn btn-ghost hidden" id="logoutBtn">Chiqish</button>
+      </div>
+    </header>
+
+    <!-- Login Card -->
+    <section class="card" id="loginCard" style="max-width:420px;margin:48px auto 0">
+      <div class="eyebrow"><span class="ribbon-dot"></span> ADMIN KIRISH</div>
+      <h2>Tizimga kirish</h2>
+      <p class="lead" style="margin-bottom:16px">Natijalarni ko‘rish va Excel faylga yuklab olish uchun login va parolni kiriting.</p>
+
+      <form id="loginForm">
+        <div class="field" style="margin-bottom:12px">
+          <label for="username">LOGIN</label>
+          <input class="input" id="username" type="text" autocomplete="username" required>
+        </div>
+        <div class="field" style="margin-bottom:14px">
+          <label for="password">PAROL</label>
+          <input class="input" id="password" type="password" autocomplete="current-password" required>
+        </div>
+        <div class="error-msg hidden" id="loginError"></div>
+        <div class="actions-bar">
+          <button type="submit" class="btn btn-primary" style="width:100%">Kirish</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Dashboard -->
+    <section class="hidden" id="dashboard">
+      <div class="stats-strip">
+        <div class="kpi-card">
+          <small>Jami ishtirokchilar</small>
+          <b id="kpiTotal">0</b>
+        </div>
+        <div class="kpi-card">
+          <small>O‘rtacha natija</small>
+          <b id="kpiAvg">0 / 15</b>
+        </div>
+        <div class="kpi-card">
+          <small>Maksimal (15/15) natijalar</small>
+          <b id="kpiPerfect">0</b>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <input class="input" id="searchInput" type="search" placeholder="Ism yoki familiya bo‘yicha qidirish..." style="width:240px">
+            <select class="select" id="classFilter" style="width:150px">
+              <option value="">Barcha sinflar</option>
+              <option value="7-A">7-A</option>
+              <option value="7-B">7-B</option>
+              <option value="8-A">8-A</option>
+              <option value="8-B">8-B</option>
+              <option value="9-A">9-A</option>
+              <option value="9-B">9-B</option>
+              <option value="10-A">10-A</option>
+              <option value="10-B">10-B</option>
+              <option value="11-A">11-A</option>
+              <option value="11-B">11-B</option>
+            </select>
+            <button type="button" class="btn" id="refreshBtn">Yangilash</button>
+          </div>
+          <div>
+            <button type="button" class="btn btn-primary" id="exportBtn">Excel (.xlsx) yuklab olish</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Ism</th>
+                <th>Familiya</th>
+                <th>Sinf</th>
+                <th>To‘g‘ri javob</th>
+                <th>Foiz</th>
+                <th>Sana va vaqt</th>
+                <th>Amal</th>
+              </tr>
+            </thead>
+            <tbody id="resultsBody">
+              <tr><td colspan="8" style="text-align:center;color:var(--text-dim)">Yuklanmoqda...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/admin.js"></script>
+</body>
+</html>
+

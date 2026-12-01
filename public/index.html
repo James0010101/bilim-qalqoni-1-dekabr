@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#09090b">
+  <title>Bilim Qalqoni | 1-dekabr — Xalqaro OITSga qarshi kurash kuni</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar no-print">
+      <div class="brand">
+        <img src="/logo.webp" alt="Maktab logotipi">
+        <div class="brand-meta">
+          <div class="brand-sub">1-dekabr · Xalqaro OITSga qarshi kurash kuni</div>
+          <div class="brand-title">Mirzo Ulug‘bek nomidagi ixtisoslashtirilgan maktab</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="date-badge"><span class="ribbon-dot"></span> Qizil lenta · Bilim Qalqoni</div>
+        <a class="btn btn-ghost" href="/admin">Admin panel</a>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <!-- Left: Intro / Quiz / Result -->
+      <div>
+        <!-- Intro Card -->
+        <section class="card" id="introCard">
+          <div class="eyebrow"><span class="ribbon-dot"></span> OIV / OITS va Immunitet Viktorinasi</div>
+          <h1>Immunitet va Bilim Qalqoni</h1>
+          <p class="lead">
+            OIV viruslari qalqonga hujum qilmoqda. 15 ta savolga javob bering: har bir to‘g‘ri javob qalqondagi bir bo‘lakni yoritadi, CD4 immunitet hujayralarini faollashtiradi va himoya halqasini kuchaytiradi.
+          </p>
+
+          <form id="startForm" novalidate>
+            <div class="form-row">
+              <div class="field">
+                <label for="firstName">ISM</label>
+                <input class="input" id="firstName" type="text" maxlength="60" placeholder="Masalan: Ali" required>
+              </div>
+              <div class="field">
+                <label for="lastName">FAMILIYA</label>
+                <input class="input" id="lastName" type="text" maxlength="60" placeholder="Masalan: Aliyev" required>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>SINFNI TANLANG (7–11, A yoki B)</label>
+              <div class="class-grid" id="classGrid"></div>
+            </div>
+
+            <div class="error-msg hidden" id="formError"></div>
+
+            <div class="actions-bar">
+              <button type="submit" class="btn btn-primary" id="startBtn">Qalqonni faollashtirish →</button>
+            </div>
+          </form>
+
+          <p class="note-line">
+            Ma’rifiy interaktiv loyiha. Viktorina tibbiy maslahat yoki laboratoriya testi o‘rnini bosmaydi.
+          </p>
+        </section>
+
+        <!-- Quiz Card -->
+        <section class="card hidden" id="quizCard">
+          <div class="ticks" id="ticks"></div>
+          <div class="quiz-meta">
+            <span id="qCounter">01 / 15 · SAVOL</span>
+            <span id="liveImmunity">Immunitet: 0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressBar"></div>
+          </div>
+
+          <h2 class="question-text" id="questionText"></h2>
+          <div class="options-list" id="optionsList"></div>
+          <div class="feedback-box hidden" id="feedbackBox"></div>
+
+          <div class="actions-bar">
+            <button type="button" class="btn btn-primary" id="nextBtn" disabled>Keyingi savol →</button>
+          </div>
+        </section>
+
+        <!-- Result & Certificate Card -->
+        <section class="card hidden" id="resultCard">
+          <div class="result-summary no-print">
+            <div>
+              <div class="eyebrow" style="margin-bottom:4px">VIKTORINA YAKUNLANDI</div>
+              <div class="score-big"><span id="scoreVal">0</span> <span>/ 15 to‘g‘ri</span></div>
+            </div>
+            <div class="save-status" id="saveStatus">Natija saqlanmoqda...</div>
+          </div>
+
+          <div class="result-layout" style="margin-top:18px">
+            <div class="certificate-paper">
+              <div class="certificate-frame">
+                <div class="cert-top">
+                  <img src="/logo.webp" alt="Maktab logotipi">
+                  <div class="cert-school">Mirzo Ulug‘bek nomidagi ixtisoslashtirilgan maktab</div>
+                </div>
+
+                <div class="cert-heading">SERTIFIKAT</div>
+                <div class="cert-subtitle">1-dekabr · Xalqaro OITSga qarshi kurash kuni</div>
+
+                <div class="cert-recipient" id="certFullName">Ism Familiya</div>
+                <div class="cert-class" id="certClass">Sinf: —</div>
+
+                <p class="cert-body">
+                  «Bilim Qalqoni» interaktiv ma’rifiy viktorinasida faol ishtirok etib, OIV/OITS profilaktikasi va immunitetni asrash bo‘yicha bilim darajasini namoyon etdi.
+                </p>
+
+                <div class="cert-metrics">
+                  <div>
+                    <small>Natija</small>
+                    <b id="certScore">0 / 15</b>
+                  </div>
+                  <div>
+                    <small>Immunitet</small>
+                    <b id="certPercent">0%</b>
+                  </div>
+                  <div>
+                    <small>Qalqon darajasi</small>
+                    <b id="certTier">Boshlang‘ich</b>
+                  </div>
+                </div>
+
+                <div class="cert-footer">
+                  <span id="certDate">1-dekabr</span>
+                  <strong>BILIM — ENG KUCHLI HIMOYA</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="actions-bar no-print">
+              <button type="button" class="btn btn-primary" onclick="window.print()">Sertifikatni yuklab olish (PDF)</button>
+              <button type="button" class="btn" id="restartBtn">Qayta topshirish</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right: Live 3D Immunity Shield -->
+      <aside class="card shield-card no-print" id="shieldCard">
+        <div class="shield-header">
+          <span>3D Immunitet Qalqoni</span>
+          <div class="shield-level-pill" id="shieldTierLabel">Boshlang‘ich</div>
+        </div>
+
+        <div class="shield-stage" id="shieldStage" aria-label="3D immunitet qalqoni va qizil lenta">
+          <div class="shield-hint">Qalqonni aylantirish uchun suring</div>
+        </div>
+
+        <div class="shield-stats">
+          <div class="stat-box">
+            <small>Faol qismlar</small>
+            <b id="shieldCount">0 / 15</b>
+          </div>
+          <div class="stat-box">
+            <small>Immunitet kuchi</small>
+            <b id="shieldPercent">0%</b>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="no-print">
+      Mirzo Ulug‘bek nomidagi ixtisoslashtirilgan maktab · 1-dekabr · Ma’rifiy viktorina
+    </footer>
+  </div>
+
+  <script src="/vendor/three.min.js"></script>
+  <script src="/shield3d.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

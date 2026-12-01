@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05060d">
+<title>Bayroqlar globusi — Neon</title>
+<meta name="description" content="Globusdagi davlatni bosing: bayrog'i, qabul qilingan sanasi va bayrog'i haqida ma'lumot chiqadi">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🇺🇿%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cy: #00f0ff; --mg: #2f80ff; --ye: #fff01f; --gr: #39ff14; --rd: #ff3b4e;
+  --ink: #dffbff; --dim: rgba(185,246,255,.66);
+  --panel: rgba(7,10,26,.70); --line: rgba(0,240,255,.28);
+  --f: 'Exo 2', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --sl: calc(env(safe-area-inset-left, 0px) + 12px);
+  --sr: calc(env(safe-area-inset-right, 0px) + 12px);
+  --st: calc(env(safe-area-inset-top, 0px) + 12px);
+  --sb: calc(env(safe-area-inset-bottom, 0px) + 12px);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; color: var(--ink); font: 13px/1.45 var(--f);
+  background: radial-gradient(ellipse at 50% 40%, #0b0f24 0%, #05060d 55%, #010102 100%); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ye); outline-offset: 2px; }
+
+#globe { position: fixed; inset: 0; cursor: grab; touch-action: none; }
+#globe canvas { display: block; }
+#labels { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.lb { position: absolute; left: 0; top: 0; white-space: nowrap; opacity: 0; transition: opacity .25s; will-change: transform;
+  font-size: 11px; font-weight: 500; color: #fff; text-shadow: 0 0 7px rgba(255,255,255,.7), 0 0 2px #000; }
+.lb.sel { color: var(--ye); font-size: 13px; font-weight: 700; text-shadow: 0 0 9px var(--ye), 0 0 2px #000; }
+.lb.cap { color: #fff8b0; font-size: 11px; text-shadow: 0 0 6px var(--ye), 0 0 2px #000; }
+.x { background: none; border: 0; color: var(--dim); font-size: 22px; line-height: 1; padding: 0 2px; }
+
+.glass { background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  box-shadow: 0 0 26px rgba(0,240,255,.10), inset 0 0 0 1px rgba(255,255,255,.02); }
+
+#ui { position: fixed; z-index: 5; left: var(--sl); top: var(--st); width: min(350px, calc(100vw - 24px));
+  max-height: calc(100% - 92px - env(safe-area-inset-top, 0px)); overflow: auto; overscroll-behavior: contain;
+  padding: 12px 14px; scrollbar-width: thin; scrollbar-color: rgba(0,240,255,.4) transparent; }
+#ui header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#ui h1 { margin: 0; font-size: 20px; font-weight: 700; text-shadow: 0 0 12px var(--cy); }
+#sub { margin: 0; font-size: 12px; color: var(--dim); }
+#pt { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: rgba(0,240,255,.07); flex: none; }
+#pt::before { content: ''; display: block; width: 8px; height: 8px; margin: 0 auto; border-right: 2px solid var(--cy); border-bottom: 2px solid var(--cy); transform: translateY(-2px) rotate(45deg); transition: transform .2s; }
+#ui.min #pt::before { transform: translateY(1px) rotate(-135deg); }
+#ui.min .sec { display: none; }
+#q { width: 100%; margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: rgba(0,240,255,.07);
+  border: 1px solid rgba(0,240,255,.45); box-shadow: 0 0 12px rgba(0,240,255,.2); outline: none; }
+#q:focus { border-color: var(--ye); box-shadow: 0 0 14px rgba(255,240,31,.35); }
+#q::placeholder { color: rgba(185,246,255,.5); }
+#uzb { display: block; width: 100%; margin-top: 8px; padding: 10px 12px; border-radius: 10px; font-weight: 700; color: #fff;
+  background: linear-gradient(180deg, rgba(30,180,232,.28) 0 38%, rgba(255,255,255,.14) 38% 62%, rgba(57,200,90,.28) 62% 100%);
+  border: 1px solid rgba(255,255,255,.55); box-shadow: 0 0 14px rgba(30,180,232,.45); }
+#uzb:hover { box-shadow: 0 0 20px rgba(255,255,255,.55); }
+#banner { display: none; margin-top: 10px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--ye); background: rgba(255,240,31,.08); color: #fffbd0; font-weight: 600; text-align: center; box-shadow: 0 0 16px rgba(255,240,31,.3); }
+#banner.on { display: block; }
+
+#info { display: none; margin: 12px 0 4px; padding: 10px 12px; border-left: 3px solid var(--mg); background: rgba(5,6,13,.55); border-radius: 0 10px 10px 0; }
+.hd { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.hd b { font-size: 20px; font-weight: 700; text-shadow: 0 0 10px var(--cy); }
+.flagbox { margin: 10px 0 4px; display: flex; justify-content: center; perspective: 600px; }
+.flag { max-width: 100%; max-height: 150px; width: auto; height: auto; border-radius: 4px; border: 1px solid rgba(255,255,255,.35);
+  box-shadow: 0 0 22px rgba(0,240,255,.5), 0 0 2px #fff; animation: wave 4s ease-in-out infinite; transform-origin: left center; }
+.emo { font-size: 84px; line-height: 1; }
+@keyframes wave { 0%,100% { transform: rotateY(-7deg); } 50% { transform: rotateY(7deg); } }
+.date { margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255,240,31,.07); border: 1px solid rgba(255,240,31,.35); }
+.date small { display: block; color: var(--dim); font-size: 11.5px; }
+.date strong { display: block; font-size: 18px; color: var(--ye); text-shadow: 0 0 9px rgba(255,240,31,.5); }
+.date span { color: var(--dim); font-size: 12px; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12px; }
+.kv span { color: var(--dim); } .kv b { font-weight: 500; text-align: right; }
+.sec2 { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.sec2 h4 { margin: 0 0 4px; font-size: 12px; color: var(--cy); text-transform: uppercase; letter-spacing: .06em; }
+.sec2 p { margin: 0; font-size: 12.5px; }
+.note { margin-top: 6px; color: var(--dim); font-size: 12px; }
+.mini { height: 14px; width: auto; vertical-align: -2px; margin-right: 7px; border-radius: 2px; box-shadow: 0 0 6px rgba(255,255,255,.4); }
+.uzk div { display: flex; gap: 9px; align-items: flex-start; margin: 5px 0; font-size: 12.5px; }
+.uzk i { flex: none; width: 14px; height: 14px; margin-top: 2px; border-radius: 3px; border: 1px solid rgba(255,255,255,.5); box-shadow: 0 0 8px currentColor; }
+.chip { padding: 6px 12px; border-radius: 8px; font-weight: 500; background: rgba(0,240,255,.06); border: 1px solid rgba(0,240,255,.35); }
+.chip:hover { background: rgba(47,128,255,.18); border-color: var(--mg); }
+.chip.on { background: rgba(47,128,255,.26); border-color: var(--mg); }
+
+#hint { position: fixed; z-index: 4; right: var(--sr); top: var(--st); width: 230px; padding: 10px 12px; font-size: 12px; color: var(--dim); }
+#hint b { color: var(--ink); }
+
+#bar { position: fixed; z-index: 5; left: 50%; bottom: var(--sb); transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+  width: max-content; max-width: min(900px, calc(100vw - 24px)); padding: 6px; border-radius: 22px; }
+.tb { display: inline-flex; align-items: center; gap: 7px; padding: 8px 13px; border-radius: 999px; font-weight: 600; font-size: 12.5px; white-space: nowrap;
+  background: rgba(0,240,255,.07); border: 1px solid rgba(0,240,255,.4); transition: background .15s, box-shadow .15s, border-color .15s; }
+.tb:hover { border-color: var(--mg); background: rgba(47,128,255,.14); box-shadow: 0 0 12px rgba(47,128,255,.45); }
+.tb[aria-pressed]::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: rgba(185,246,255,.3); }
+.tb[aria-pressed="true"] { border-color: var(--mg); background: rgba(47,128,255,.2); box-shadow: 0 0 12px rgba(47,128,255,.32); }
+.tb[aria-pressed="true"]::before { background: var(--ye); box-shadow: 0 0 8px var(--ye); }
+
+#tip { position: fixed; z-index: 6; left: 0; top: 0; opacity: 0; pointer-events: none; padding: 6px 10px; border-radius: 10px; font-size: 12px; white-space: nowrap;
+  background: rgba(5,6,13,.88); border: 1px solid var(--mg); box-shadow: 0 0 12px rgba(47,128,255,.4); transition: opacity .12s; }
+#tip b { font-weight: 700; margin-right: 8px; }
+#tip span { color: var(--ye); }
+#err { display: none; position: fixed; z-index: 9; left: 50%; top: 50%; transform: translate(-50%,-50%); max-width: 80vw; padding: 16px 20px; text-align: center; border-radius: 14px; border: 1px solid var(--mg); background: rgba(5,6,13,.92); }
+#load { position: fixed; z-index: 3; left: 50%; top: 50%; transform: translate(-50%,-50%); color: var(--dim); font-size: 13px; pointer-events: none; transition: opacity .5s; }
+
+#game { display: none; position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); bottom: calc(var(--sb) + 64px); width: min(480px, calc(100vw - 24px)); padding: 12px 14px; max-height: 50vh; overflow: auto; text-align: center; }
+#game.on { display: block; }
+#game .q { font-size: 15px; font-weight: 600; margin: 8px 0; }
+#game .msg { margin: 8px 0; font-weight: 600; color: var(--gr); }
+#game .sc { color: var(--dim); font-size: 12px; }
+#game .row2 { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+#game .flag { max-height: 110px; animation: none; }
+
+body.crt::after { content: ''; position: fixed; inset: 0; z-index: 8; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 1px, transparent 1px 3px); }
+@media (prefers-reduced-motion: reduce) { .flag { animation: none; } * { transition: none !important; } }
+@media (max-width: 700px) {
+  #ui { width: calc(100vw - 24px); max-height: 55%; }
+  #hint { display: none; }
+  #bar { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; width: auto; max-width: none; left: var(--sl); right: var(--sr); transform: none; border-radius: 999px; scrollbar-width: none; }
+  #bar::-webkit-scrollbar { display: none; }
+  #q { font-size: 16px; }
+  .glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(7,10,26,.9); }
+}
+</style>
+</head>
+<body>
+<div id="globe"></div>
+<div id="labels" aria-hidden="true"></div>
+<div id="tip" role="tooltip"></div>
+<div id="load">Globus yuklanmoqda…</div>
+<div id="err" class="glass">Globus yuklanmadi. Internet yoki WebGL ni tekshiring.</div>
+
+<aside id="ui" class="glass" aria-label="Boshqaruv">
+  <header>
+    <div><h1>Bayroqlar globusi</h1><p id="sub">Davlatni bosing: bayrog'i va sanasi chiqadi</p></div>
+    <button id="pt" type="button" aria-label="Panel" aria-expanded="true"></button>
+  </header>
+  <div class="sec">
+    <input id="q" list="cl" autocomplete="off" spellcheck="false" placeholder="Davlat yoki poytaxtni qidiring…" aria-label="Qidiruv">
+    <datalist id="cl"></datalist>
+    <button id="uzb" type="button"><img class="mini" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Crect width='20' height='3.2' fill='%231eb4e8'/%3E%3Crect y='3.2' width='20' height='.3' fill='%23e53050'/%3E%3Crect y='3.5' width='20' height='3' fill='%23fff'/%3E%3Crect y='6.5' width='20' height='.3' fill='%23e53050'/%3E%3Crect y='6.8' width='20' height='3.2' fill='%2339c85a'/%3E%3Ccircle cx='3.2' cy='1.6' r='.95' fill='%23fff'/%3E%3Ccircle cx='3.55' cy='1.6' r='.85' fill='%231eb4e8'/%3E%3C/svg%3E">O'zbekiston bayrog'i</button>
+    <div id="banner"></div>
+  </div>
+  <div id="info" aria-live="polite"></div>
+</aside>
+
+<aside id="hint" class="glass"><b>Sudrang</b> — aylantirish. <b>G'ildirak</b> yoki ikki barmoq — yaqinlashtirish. <b>Bosing</b> — davlat bayrog'i va qabul qilingan sanasi.</aside>
+
+<div id="game" class="glass"></div>
+<nav id="bar" class="glass" role="toolbar" aria-label="Asboblar">
+  <button id="ps" class="tb" type="button" aria-pressed="false">Pauza</button>
+  <button id="nms" class="tb" type="button" aria-pressed="true">Nomlar</button>
+  <button id="bor" class="tb" type="button" aria-pressed="true">Chegaralar</button>
+  <button id="rnd" class="tb" type="button">Tasodifiy davlat</button>
+  <button id="gm" class="tb" type="button" aria-pressed="false">Viktorina</button>
+  <button id="crt" class="tb" type="button" aria-pressed="false">CRT</button>
+  <button id="fs" class="tb" type="button">Butun ekran</button>
+  <button id="ss" class="tb" type="button">PNG</button>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+
+function boot() {
+'use strict';
+const DEG = Math.PI / 180, R = 2.2, S = R * 1.01;
+const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const rnd = o => { const t = Math.sin(o * 127.1) * 43758.5453; return t - Math.floor(t); };
+const esc = v => String(v).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+const fmtN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/* ================= DATA: davlatlar jadvali (ISO raqam; ikki harf; uch harf; poytaxt; kenglik; uzunlik) ================= */
+const TB = `004;AF;AFG;Kabul;34.53;69.17
+008;AL;ALB;Tirana;41.33;19.82
+012;DZ;DZA;Algiers;36.75;3.06
+020;AD;AND;Andorra la Vella;42.51;1.52
+024;AO;AGO;Luanda;-8.84;13.23
+028;AG;ATG;Saint John's;17.12;-61.85
+032;AR;ARG;Buenos Aires;-34.60;-58.38
+051;AM;ARM;Yerevan;40.18;44.51
+036;AU;AUS;Canberra;-35.28;149.13
+040;AT;AUT;Vienna;48.21;16.37
+031;AZ;AZE;Baku;40.41;49.87
+044;BS;BHS;Nassau;25.05;-77.35
+048;BH;BHR;Manama;26.23;50.59
+050;BD;BGD;Dhaka;23.81;90.41
+052;BB;BRB;Bridgetown;13.10;-59.61
+112;BY;BLR;Minsk;53.90;27.57
+056;BE;BEL;Brussels;50.85;4.35
+084;BZ;BLZ;Belmopan;17.25;-88.77
+204;BJ;BEN;Porto-Novo;6.50;2.63
+064;BT;BTN;Thimphu;27.47;89.64
+068;BO;BOL;Sucre;-19.03;-65.26
+070;BA;BIH;Sarajevo;43.86;18.41
+072;BW;BWA;Gaborone;-24.65;25.91
+076;BR;BRA;Brasília;-15.79;-47.88
+096;BN;BRN;Bandar Seri Begawan;4.89;114.94
+100;BG;BGR;Sofia;42.70;23.32
+854;BF;BFA;Ouagadougou;12.37;-1.52
+108;BI;BDI;Gitega;-3.43;29.92
+132;CV;CPV;Praia;14.93;-23.51
+116;KH;KHM;Phnom Penh;11.56;104.92
+120;CM;CMR;Yaoundé;3.87;11.52
+124;CA;CAN;Ottawa;45.42;-75.70
+140;CF;CAF;Bangui;4.36;18.56
+148;TD;TCD;N'Djamena;12.13;15.06
+152;CL;CHL;Santiago;-33.45;-70.67
+156;CN;CHN;Beijing;39.90;116.40
+170;CO;COL;Bogotá;4.71;-74.07
+174;KM;COM;Moroni;-11.70;43.26
+178;CG;COG;Brazzaville;-4.27;15.28
+180;CD;COD;Kinshasa;-4.44;15.27
+188;CR;CRI;San José;9.93;-84.08
+384;CI;CIV;Yamoussoukro;6.83;-5.29
+191;HR;HRV;Zagreb;45.81;15.98
+192;CU;CUB;Havana;23.11;-82.37
+196;CY;CYP;Nicosia;35.19;33.38
+203;CZ;CZE;Prague;50.08;14.44
+208;DK;DNK;Copenhagen;55.68;12.57
+262;DJ;DJI;Djibouti;11.59;43.15
+212;DM;DMA;Roseau;15.30;-61.39
+214;DO;DOM;Santo Domingo;18.49;-69.93
+218;EC;ECU;Quito;-0.18;-78.47
+818;EG;EGY;Cairo;30.04;31.24
+222;SV;SLV;San Salvador;13.69;-89.22
+226;GQ;GNQ;Malabo;3.75;8.78
+232;ER;ERI;Asmara;15.32;38.93
+233;EE;EST;Tallinn;59.44;24.75
+748;SZ;SWZ;Mbabane;-26.31;31.14
+231;ET;ETH;Addis Ababa;9.03;38.74
+242;FJ;FJI;Suva;-18.14;178.44
+246;FI;FIN;Helsinki;60.17;24.94
+250;FR;FRA;Paris;48.86;2.35
+266;GA;GAB;Libreville;0.39;9.45
+270;GM;GMB;Banjul;13.45;-16.58
+268;GE;GEO;Tbilisi;41.72;44.79
+276;DE;DEU;Berlin;52.52;13.40
+288;GH;GHA;Accra;5.60;-0.19
+300;GR;GRC;Athens;37.98;23.73
+308;GD;GRD;St. George's;12.06;-61.75
+320;GT;GTM;Guatemala City;14.63;-90.51
+324;GN;GIN;Conakry;9.64;-13.58
+624;GW;GNB;Bissau;11.86;-15.60
+328;GY;GUY;Georgetown;6.80;-58.16
+332;HT;HTI;Port-au-Prince;18.59;-72.31
+340;HN;HND;Tegucigalpa;14.07;-87.19
+348;HU;HUN;Budapest;47.50;19.04
+352;IS;ISL;Reykjavik;64.15;-21.94
+356;IN;IND;New Delhi;28.61;77.21
+360;ID;IDN;Jakarta;-6.21;106.85
+364;IR;IRN;Tehran;35.69;51.39
+368;IQ;IRQ;Baghdad;33.31;44.37
+372;IE;IRL;Dublin;53.35;-6.26
+376;IL;ISR;Jerusalem;31.77;35.22
+380;IT;ITA;Rome;41.90;12.50
+388;JM;JAM;Kingston;17.99;-76.79
+392;JP;JPN;Tokyo;35.68;139.69
+400;JO;JOR;Amman;31.95;35.93
+398;KZ;KAZ;Astana;51.17;71.43
+404;KE;KEN;Nairobi;-1.29;36.82
+296;KI;KIR;Tarawa;1.45;173.03
+408;KP;PRK;Pyongyang;39.04;125.76
+410;KR;KOR;Seoul;37.57;126.98
+414;KW;KWT;Kuwait City;29.38;47.98
+417;KG;KGZ;Bishkek;42.87;74.59
+418;LA;LAO;Vientiane;17.97;102.63
+428;LV;LVA;Riga;56.95;24.11
+422;LB;LBN;Beirut;33.89;35.50
+426;LS;LSO;Maseru;-29.31;27.48
+430;LR;LBR;Monrovia;6.30;-10.80
+434;LY;LBY;Tripoli;32.89;13.19
+438;LI;LIE;Vaduz;47.14;9.52
+440;LT;LTU;Vilnius;54.69;25.28
+442;LU;LUX;Luxembourg;49.61;6.13
+450;MG;MDG;Antananarivo;-18.88;47.51
+454;MW;MWI;Lilongwe;-13.97;33.79
+458;MY;MYS;Kuala Lumpur;3.14;101.69
+462;MV;MDV;Malé;4.18;73.51
+466;ML;MLI;Bamako;12.64;-8.00
+470;MT;MLT;Valletta;35.90;14.51
+584;MH;MHL;Majuro;7.09;171.38
+478;MR;MRT;Nouakchott;18.08;-15.98
+480;MU;MUS;Port Louis;-20.16;57.50
+484;MX;MEX;Mexico City;19.43;-99.13
+583;FM;FSM;Palikir;6.92;158.16
+498;MD;MDA;Chișinău;47.01;28.86
+492;MC;MCO;Monaco;43.74;7.42
+496;MN;MNG;Ulaanbaatar;47.89;106.91
+499;ME;MNE;Podgorica;42.44;19.26
+504;MA;MAR;Rabat;34.02;-6.84
+508;MZ;MOZ;Maputo;-25.97;32.57
+104;MM;MMR;Naypyidaw;19.76;96.08
+516;NA;NAM;Windhoek;-22.56;17.08
+520;NR;NRU;Yaren;-0.55;166.92
+524;NP;NPL;Kathmandu;27.72;85.32
+528;NL;NLD;Amsterdam;52.37;4.90
+554;NZ;NZL;Wellington;-41.29;174.78
+558;NI;NIC;Managua;12.11;-86.29
+562;NE;NER;Niamey;13.51;2.11
+566;NG;NGA;Abuja;9.08;7.40
+807;MK;MKD;Skopje;42.00;21.43
+578;NO;NOR;Oslo;59.91;10.75
+512;OM;OMN;Muscat;23.59;58.41
+586;PK;PAK;Islamabad;33.68;73.05
+585;PW;PLW;Ngerulmud;7.50;134.62
+591;PA;PAN;Panama City;8.98;-79.52
+598;PG;PNG;Port Moresby;-9.44;147.18
+600;PY;PRY;Asunción;-25.26;-57.58
+604;PE;PER;Lima;-12.05;-77.04
+608;PH;PHL;Manila;14.60;120.98
+616;PL;POL;Warsaw;52.23;21.01
+620;PT;PRT;Lisbon;38.72;-9.14
+634;QA;QAT;Doha;25.29;51.53
+642;RO;ROU;Bucharest;44.43;26.10
+643;RU;RUS;Moscow;55.75;37.62
+646;RW;RWA;Kigali;-1.95;30.06
+659;KN;KNA;Basseterre;17.30;-62.72
+662;LC;LCA;Castries;14.01;-60.99
+670;VC;VCT;Kingstown;13.16;-61.22
+882;WS;WSM;Apia;-13.83;-171.76
+674;SM;SMR;San Marino;43.94;12.45
+678;ST;STP;São Tomé;0.34;6.73
+682;SA;SAU;Riyadh;24.71;46.68
+686;SN;SEN;Dakar;14.72;-17.47
+688;RS;SRB;Belgrade;44.79;20.46
+690;SC;SYC;Victoria;-4.62;55.45
+694;SL;SLE;Freetown;8.48;-13.23
+702;SG;SGP;Singapore;1.35;103.82
+703;SK;SVK;Bratislava;48.15;17.11
+705;SI;SVN;Ljubljana;46.06;14.51
+090;SB;SLB;Honiara;-9.43;159.95
+706;SO;SOM;Mogadishu;2.05;45.34
+710;ZA;ZAF;Pretoria;-25.75;28.19
+728;SS;SSD;Juba;4.85;31.58
+724;ES;ESP;Madrid;40.42;-3.70
+144;LK;LKA;Sri Jayawardenepura Kotte;6.93;79.95
+729;SD;SDN;Khartoum;15.50;32.56
+740;SR;SUR;Paramaribo;5.85;-55.20
+752;SE;SWE;Stockholm;59.33;18.07
+756;CH;CHE;Bern;46.95;7.45
+760;SY;SYR;Damascus;33.51;36.29
+762;TJ;TJK;Dushanbe;38.56;68.77
+834;TZ;TZA;Dodoma;-6.16;35.75
+764;TH;THA;Bangkok;13.76;100.50
+626;TL;TLS;Dili;-8.56;125.57
+768;TG;TGO;Lomé;6.13;1.22
+776;TO;TON;Nukuʻalofa;-21.14;-175.20
+780;TT;TTO;Port of Spain;10.66;-61.51
+788;TN;TUN;Tunis;36.81;10.18
+792;TR;TUR;Ankara;39.93;32.86
+795;TM;TKM;Ashgabat;37.96;58.33
+798;TV;TUV;Funafuti;-8.52;179.19
+800;UG;UGA;Kampala;0.35;32.58
+804;UA;UKR;Kyiv;50.45;30.52
+784;AE;ARE;Abu Dhabi;24.45;54.37
+826;GB;GBR;London;51.51;-0.13
+840;US;USA;Washington, D.C.;38.91;-77.04
+858;UY;URY;Montevideo;-34.90;-56.16
+860;UZ;UZB;Toshkent;41.30;69.24
+548;VU;VUT;Port Vila;-17.73;168.32
+336;VA;VAT;Vatican City;41.90;12.45
+862;VE;VEN;Caracas;10.48;-66.90
+704;VN;VNM;Hanoi;21.03;105.85
+887;YE;YEM;Sanaa;15.37;44.21
+894;ZM;ZMB;Lusaka;-15.39;28.29
+716;ZW;ZWE;Harare;-17.83;31.05
+275;PS;PSE;Ramallah;31.90;35.20
+732;EH;ESH;El Aaiún;27.15;-13.20
+304;GL;GRL;Nuuk;64.18;-51.72
+630;PR;PRI;San Juan;18.47;-66.11
+540;NC;NCL;Nouméa;-22.27;166.46
+258;PF;PYF;Papeete;-17.54;-149.57
+238;FK;FLK;Stanley;-51.70;-57.85
+158;TW;TWN;Taipei;25.03;121.56`;
+const C = [], byN3 = {}, byCC = {}, byA3 = {};
+TB.split('\n').forEach(l => { const p = l.trim().split(';'); if (p.length < 6) return;
+  const c = { n3: +p[0], cc: p[1], a3: p[2], cap: p[3], lat: +p[4], lon: +p[5] }; C.push(c); byN3[c.n3] = c; byCC[c.cc] = c; byA3[c.a3] = c; });
+
+// Bayroq qabul qilingan sana: ikki harfli kod; yil; oy; kun; izoh
+const FL = `AF;2021;;;Hozirgi oq bayroq 2021-yilda qayta joriy etilgan
+AL;1992;4;7
+DZ;1962;7;3
+AD;1971;;;Uch rang 1866-yildan ma'lum, gerb bilan 1971-yilda
+AO;1975;11;11
+AG;1967
+AR;1812;2;27;Manuel Belgrano yaratgan; hozirgi ko'rinishi (Mayskiy quyosh bilan) 1818-yilda
+AM;1990;8;24;Birinchi marta 1918-yilda qabul qilingan
+AU;1901;;;Rasmiy tasdiq 1954-yilda
+AT;1918
+AZ;1991;2;5;Birinchi marta 1918-yil 9-noyabrda qabul qilingan
+BS;1973;7;10
+BH;1932;;;2002-yilda tishlar soni 5 taga o'zgartirilgan
+BD;1972;1;17
+BB;1966;11;30
+BY;1995;6;7
+BE;1831;1;23
+BZ;1981;9;21
+BJ;1990;8;1
+BT;1969
+BO;1851;10;31
+BA;1998;2;4
+BW;1966;9;30
+BR;1889;11;19;Yulduzlar soni 1992-yilda 27 taga yetkazilgan
+BN;1959;9;29
+BG;1879;;;Gerb 1990-yilda olib tashlangan
+BF;1984;8;4
+BI;1967;6;27
+CV;1992;9;22
+KH;1993;6;29;Qirollik tiklanganda qayta joriy etilgan
+CM;1975;5;20
+CA;1965;2;15
+CF;1958;12;1
+TD;1959;11;6
+CL;1817;10;18
+CN;1949;10;1
+CO;1861;11;26
+KM;2002
+CG;1991;6;10
+CD;2006;2;20
+CR;1848;9;29
+CI;1959;12;3
+HR;1990;12;21
+CU;1902;5;20;Dizayni 1849-yilda yaratilgan
+CY;1960;8;16
+CZ;1993;1;1;Bayroq 1920-yildan beri mavjud
+DK;1219;;;Afsonaga ko'ra osmondan tushgan — dunyodagi eng qadimiy uzluksiz ishlatilayotgan bayroq
+DJ;1977;6;27
+DM;1978;11;3
+DO;1844
+EC;1860;9;26
+EG;1984;10;4
+SV;1912;5;27
+GQ;1979;8;21
+ER;1995;12;5
+EE;1990;8;7;Birinchi marta 1918-yilda
+SZ;1968;10;6
+ET;1996;;;Uch rang (yashil, sariq, qizil) juda qadimiy
+FJ;1970;10;10
+FI;1918;5;29
+FR;1794;2;15
+GA;1960;8;9
+GM;1965;2;18
+GE;2004;1;14;Besh xochli bayroq
+DE;1949;5;23;Qora-qizil-oltin ranglari 1848-yildan ma'lum
+GH;1966;;;Birinchi marta 1957-yilda
+GR;1978;;;1822-yildan beri ishlatilgan
+GD;1974;2;7
+GT;1871;8;17
+GN;1958;11;10
+GW;1973;9;24
+GY;1966;5;26
+HT;1986;2;25;Birinchi marta 1804-yilda
+HN;1866
+HU;1957
+IS;1944;6;17
+IN;1947;7;22
+ID;1945;8;17
+IR;1980;7;29
+IQ;2008
+IE;1937;;;1916-yildan beri ishlatilgan
+IL;1948;10;28
+IT;1948;;;Birinchi marta 1797-yil 7-yanvarda qabul qilingan
+JM;1962;8;6
+JP;1999;8;13;Qonuniy tasdiq 1999-yilda, ammo 1870-yildan beri ishlatilgan
+JO;1928;4;16
+KZ;1992;6;4
+KE;1963;12;12
+KI;1979;7;12
+KP;1948;9;8
+KR;1948
+KW;1961;9;7
+KG;1992;3;3
+LA;1975;12;2
+LV;1990;;;Birinchi marta 1918-yilda
+LB;1943;12;7
+LS;2006;10;4
+LR;1847;8;26
+LY;2011
+LI;1982
+LT;1988;;;Birinchi marta 1918-yilda
+LU;1972
+MG;1958;10;21
+MW;2012;5;28;Dastlab 1964-yilda
+MY;1963;9;16
+MV;1965;7;25
+ML;1961;3;1
+MT;1964;9;21
+MH;1979;5;1
+MR;2017
+MU;1968;3;12
+MX;1968;;;Ilk bayroq 1821-yilda
+FM;1979;11;30
+MD;1990;11;12
+MC;1881;4;4
+MN;1992;2;12
+ME;2004;7;13
+MA;1915;11;17
+MZ;1983;5;1
+MM;2010;10;21
+NA;1990;3;21
+NR;1968;1;31
+NP;1962;12;16
+NL;1937;2;19;Rasmiy tasdiq; to'q sariq-oq-ko'k ranglari XVI asrdan ma'lum
+NZ;1902;3;24
+NI;1971;9;4
+NE;1959;11;23
+NG;1960;10;1
+MK;1995;10;5
+NO;1821;7;17
+OM;1995
+PK;1947;8;11
+PW;1981;1;1
+PA;1904
+PG;1971;7;1
+PY;1842
+PE;1825;2;25
+PH;1898;6;12
+PL;1919;8;1
+PT;1911;6;30
+QA;1971;7;9
+RO;1989
+RU;1991;8;22;Rasmiy tasdiq 1993-yil 11-dekabrda
+RW;2001;10;25
+KN;1983;9;19
+LC;1979;2;22
+VC;1985;10;21
+WS;1949;2;24
+SM;1862;4;6
+ST;1975;11;5
+SA;1973;3;15
+SN;1960;8;20
+RS;2010;11;4
+SC;1996;1;18
+SL;1961;4;27
+SG;1959;12;3
+SK;1992;9;3
+SI;1991;6;25
+SB;1977;11;18
+SO;1954;10;12
+ZA;1994;4;27
+SS;2011;7;9
+ES;1981;12;19
+LK;1972
+SD;1970;5;20
+SR;1975;11;25
+SE;1906;6;22
+CH;1889;12;12
+SY;2024;12;;1932-yildagi mustaqillik bayrog'i qayta tiklangan
+TW;1928
+TJ;1992;11;24
+TZ;1964;6;30
+TH;1917;9;28
+TL;2002;5;20
+TG;1960;4;27
+TO;1875;11;4
+TT;1962;8;31
+TN;1999;;;Bayroq XIX asrdan beri ishlatilgan
+TR;1936;6;5;Hozirgi qonuniy ko'rinishi
+TM;1992;2;19;2001-yilda yangilangan
+TV;1978;10;1
+UG;1962;10;9
+UA;1992;1;28;Birinchi marta 1918-yilda
+AE;1971;12;2
+GB;1801;1;1
+US;1777;6;14;50 yulduzli hozirgi ko'rinishi 1960-yil 4-iyulda
+UY;1830;7;11
+UZ;1991;11;18;O'zbekiston Respublikasi Oliy Kengashi tomonidan
+VU;1980;2;18
+VA;1929;6;7
+VE;2006;3;12;Sakkizinchi yulduz qo'shilgan
+VN;1945
+YE;1990;5;22
+ZM;1964;10;24
+ZW;1980;4;18
+PS;1988
+EH;1976;2;27;Sahroi Kabir Arab Demokratik Respublikasi bayrog'i
+GL;1985;6;21
+PR;1952;7;25`;
+const FD = {};
+FL.split('\n').forEach(l => { const p = l.trim().split(';'); if (p.length < 2) return; FD[p[0]] = { y: +p[1], m: +p[2] || 0, d: +p[3] || 0, x: p[4] || '' }; });
+const MON = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+const fmtDate = f => f.m ? (f.d ? f.y + '-yil ' + f.d + '-' + MON[f.m - 1] : f.y + '-yil, ' + MON[f.m - 1]) : f.y + '-yil';
+
+// Bayroq haqida qisqacha (ma'nosi, tuzilishi)
+const NT = {
+  UZ: "Bayroq uch gorizontal yo'ldan iborat: yuqorida ko'k, o'rtada oq, pastda yashil; yo'llar orasida ingichka qizil chiziqlar. Yuqori chap burchakda yarim oy va 12 ta yulduz. Tomonlar nisbati 1:2.",
+  KZ: "Havorang fon: osmon, birlik va tinchlik. O'rtada oltin quyosh va uchayotgan burgut, chap tomonda milliy naqsh (qoshqor-muyiz).",
+  KG: "Qizil fon — jasorat. Markazda sariq quyosh: 40 ta nur 40 qirg'iz qabilasini bildiradi; ichida yurtaning (tundyuk) tasviri.",
+  TJ: "Qizil, oq va yashil gorizontal yo'llar; o'rtada oltin toj va yetti yulduz. Qizil — birlik, oq — poklik, yashil — tabiat.",
+  TM: "Yashil fon, chap tomonda vertikal gilam naqshlari (besh guli — beshta viloyat), yarim oy va besh yulduz.",
+  AZ: "Ko'k, qizil va yashil yo'llar; o'rtada oq yarim oy va sakkiz qirrali yulduz. Ko'k — turkiy xalqlar, qizil — taraqqiyot, yashil — islom.",
+  TR: "Qizil fon va oq yarim oy bilan yulduz.",
+  RU: "Oq, ko'k va qizil gorizontal yo'llar (yuqoridan pastga).",
+  CN: "Qizil fon, yuqori chapda bitta katta va to'rtta kichik sariq yulduz. Qizil — inqilob, sariq — yorug'lik.",
+  JP: "Oq fon, markazda qizil doira (Nisshōki — «quyosh doirasi»).",
+  KR: "Oq fonda markaziy tayege'uk (qizil va ko'k) va to'rt burchakda qora trigramma.",
+  IN: "Za'faron, oq va yashil yo'llar; markazda ko'k 24 spitsali Ashoka chakrasi.",
+  US: "13 qizil-oq yo'l — dastlabki 13 koloniya; ko'k maydonda 50 ta yulduz — 50 ta shtat.",
+  GB: "Union Jack: Angliya (Sankt-Georg), Shotlandiya (Sankt-Endryu) va Irlandiya (Sankt-Patrik) xochlari birlashgan.",
+  FR: "Ko'k, oq va qizil vertikal yo'llar (trikolor): Parij ranglari va qirollik oq rangi.",
+  DE: "Qora, qizil va oltin rangli gorizontal yo'llar.",
+  IT: "Yashil, oq va qizil vertikal yo'llar.",
+  ES: "Qizil-sariq-qizil yo'llar, chap tomonda davlat gerbi.",
+  CA: "Qizil-oq-qizil vertikal yo'llar, o'rtada 11 uchli qizil chinor bargi.",
+  BR: "Yashil fon, sariq romb, ko'k globus va 27 yulduz hamda «Ordem e Progresso» (Tartib va taraqqiyot) yozuvi.",
+  AU: "Chap yuqorida Union Jack, ostida Federatsiya yulduzi, o'ng tomonda Janubiy Xoch turkumi.",
+  MX: "Yashil, oq va qizil vertikal yo'llar, o'rtada burgut ilon tutgan holda kaktusda.",
+  AR: "Ochiq ko'k, oq va ochiq ko'k yo'llar; o'rtada «Mayskiy quyosh».",
+  UA: "Ko'k va sariq gorizontal yo'llar: osmon va bug'doy dalasi.",
+  PL: "Oq va qizil gorizontal yo'llar.",
+  EG: "Qizil, oq va qora yo'llar; o'rtada oltin Saladin burguti.",
+  SA: "Yashil fon, arab yozuvidagi kalima va qilich tasviri.",
+  PK: "Yashil fon, chap tomonda oq vertikal yo'l, yarim oy va yulduz.",
+  IR: "Yashil, oq va qizil yo'llar; o'rtada emblema.",
+  CH: "Qizil kvadrat bayroq, oq xoch. Dunyoda kvadrat shaklli faqat ikki bayroq bor (yana biri Vatikan).",
+  VA: "Kvadrat shaklli bayroq: sariq va oq maydon, oq tomonda tiara va kalitlar.",
+  NP: "Dunyodagi yagona to'rtburchak bo'lmagan bayroq: ikkita uchburchak, qizil rang, ko'k hoshiya.",
+  NO: "Qizil fon, ko'k hoshiyali oq Skandinav xochi.",
+  SE: "Ko'k fon, sariq Skandinav xochi.",
+  FI: "Oq fon, ko'k Skandinav xochi.",
+  DK: "Qizil fon, oq Skandinav xochi (Dannebrog).",
+  AT: "Qizil, oq va qizil gorizontal yo'llar.",
+  GR: "Ko'k va oq to'qqiz yo'l, yuqori chapda oq xoch.",
+  ZA: "Oltita rang: qizil, ko'k, yashil, qora, oq va sariq; chapda yotiq «Y» shakli birlikni bildiradi.",
+  NG: "Yashil-oq-yashil vertikal yo'llar.",
+  NL: "Qizil, oq va ko'k gorizontal yo'llar.",
+  BE: "Qora, sariq va qizil vertikal yo'llar.",
+  IE: "Yashil, oq va to'q sariq vertikal yo'llar.",
+  PT: "Yashil va qizil maydon; chegarasida gerb va armilyar sfera.",
+  RO: "Ko'k, sariq va qizil vertikal yo'llar.",
+  BG: "Oq, yashil va qizil gorizontal yo'llar.",
+  HU: "Qizil, oq va yashil gorizontal yo'llar.",
+  MN: "Qizil-ko'k-qizil vertikal yo'llar, chapda sariq «soyombo» belgisi.",
+  VN: "Qizil fon, markazda sariq besh uchli yulduz.",
+  ID: "Qizil va oq gorizontal yo'llar.",
+  TH: "Beshta yo'l: qizil, oq, ko'k (kengroq), oq, qizil.",
+  AF: "Hozirgi oq bayroq 2021-yilda qayta joriy etilgan.",
+  DZ: "Yashil va oq vertikal yo'llar, o'rtada qizil yarim oy va yulduz.",
+  MA: "Qizil fon, markazda yashil besh uchli yulduz (Sulaymon muhri).",
+  CU: "Besh yo'l (ko'k-oq), chapda qizil uchburchak ichida oq yulduz.",
+  CL: "Oq va qizil yo'llar, chap yuqorida ko'k kvadrat ichida oq yulduz.",
+  KE: "Qora, qizil va yashil yo'llar, o'rtada masay qalqoni.",
+  QA: "Qirmizi-jigarrang fon, oq tishli chiziq (9 tish).",
+  AE: "Chapda qizil vertikal yo'l, o'ngda yashil, oq va qora yo'llar (pan-arab ranglari)."
+};
+
+/* ================= NOMLAR ================= */
+let dnU = null, dnE = null;
+try { dnU = new Intl.DisplayNames(['uz'], { type: 'region' }); } catch (e) { }
+try { dnE = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) { }
+const regName = (cc, uz) => { try { const d = uz ? dnU : dnE, v = d && d.of(cc); return v && v !== cc ? v : null; } catch (e) { return null; } };
+const OVR = { 'Antarctica': 'Antarktida', 'Kosovo': 'Kosovo', 'N. Cyprus': 'Shimoliy Kipr', 'Somaliland': 'Somalilend', 'Fr. S. Antarctic Lands': 'Fransiya Janubiy hududlari' };
+const emo = cc => cc.toUpperCase().replace(/./g, ch => String.fromCodePoint(127397 + ch.charCodeAt(0)));
+
+/* ================= GEO ================= */
+const toVec = (lat, lon, r) => { const p = (90 - lat) * DEG, a = lon * DEG;
+  return new THREE.Vector3(-r * Math.sin(p) * Math.cos(a), r * Math.cos(p), r * Math.sin(p) * Math.sin(a)); };
+const locLL = v => ({ lat: 90 - Math.acos(clamp(v.y, -1, 1)) / DEG, lon: Math.atan2(v.z, -v.x) / DEG });
+const inRing = (x, y, ring) => { let c = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j];
+    if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; }
+  return c; };
+const ringPts = (ring, step, r) => { const out = [];
+  for (let i = 0; i < ring.length - 1; i++) { const p = ring[i], q = ring[i + 1];
+    if (Math.abs(q[0] - p[0]) > 180) continue;
+    const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / step));
+    for (let k = 0; k < n; k++) { const t = k / n; out.push(toVec(p[1] + (q[1] - p[1]) * t, p[0] + (q[0] - p[0]) * t, r)); } }
+  return out; };
+
+/* ================= THREE: sahna ================= */
+const mount = $('globe');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+mount.appendChild(renderer.domElement); renderer.domElement.addEventListener('webglcontextlost', e => e.preventDefault());
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 1, .1, 100);
+camera.position.set(0, 0, 13.2);
+const globe = new THREE.Group(); scene.add(globe);
+const Z = new THREE.Vector3(0, 0, 1);
+
+function dotTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.45, 'rgba(255,255,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.beginPath(); x.arc(32, 32, 32, 0, 6.2832); x.fill();
+  return new THREE.CanvasTexture(c);
+}
+const tex = dotTexture();
+const dotsOf = (arr, size, color) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color, size, map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); p.frustumCulled = false; return p; };
+const setPt = (pts, i, v) => { const a = pts.geometry.attributes.position; a.setXYZ(i, v.x, v.y, v.z); a.needsUpdate = true; };
+
+const stars = (() => { const a = [];
+  for (let i = 0; i < 700; i++) { const u = rnd(i * 3.1 + 1) * 2 - 1, t = rnd(i * 7.7 + 2) * 6.2832, s = Math.sqrt(1 - u * u), r = 30 + rnd(i * 5.3 + 3) * 10; a.push(r * s * Math.cos(t), r * u, r * s * Math.sin(t)); }
+  const p = dotsOf(a, .09, 0x9fdcff); p.material.opacity = .75; return p; })();
+scene.add(stars);
+
+// okean
+{ const om = new THREE.Mesh(new THREE.SphereGeometry(R * .985, 64, 64), new THREE.ShaderMaterial({ transparent: true, depthWrite: true,
+    vertexShader: 'varying vec3 vN; varying vec3 vP; void main(){ vN = normalize(normalMatrix*normal); vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: 'varying vec3 vN; varying vec3 vP; void main(){ float fr = pow(1.-abs(vN.z),2.2); vec3 n = normalize(vP); vec3 col = mix(vec3(.012,.02,.055), vec3(.02,.085,.19), .5+.5*n.y*.4) + vec3(0.,.22,.34)*fr; gl_FragColor = vec4(col, .78+.2*fr); }' }));
+  om.renderOrder = -5; globe.add(om); }
+// atmosfera
+globe.add(new THREE.Mesh(new THREE.SphereGeometry(R * 1.18, 64, 64), new THREE.ShaderMaterial({
+  transparent: true, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false, uniforms: { c: { value: new THREE.Color(0x00c8ff) } },
+  vertexShader: 'varying vec3 n; void main(){ n = normalize(normalMatrix*normal); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  fragmentShader: 'varying vec3 n; uniform vec3 c; void main(){ float i = pow(0.62 - dot(n, vec3(0.,0.,1.)), 3.); gl_FragColor = vec4(c, 1.) * i; }' })));
+// koordinata to'ri
+{ const g = new THREE.Group(); const m = new THREE.LineBasicMaterial({ color: 0x2f80ff, transparent: true, opacity: .16, blending: THREE.AdditiveBlending, depthWrite: false });
+  for (let la = -60; la <= 60; la += 30) { const p = []; for (let lo = -180; lo <= 180; lo += 4) p.push(toVec(la, lo, R * 1.001)); g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(p), m)); }
+  for (let lo = -180; lo < 180; lo += 30) { const p = []; for (let la = -90; la <= 90; la += 4) p.push(toVec(la, lo, R * 1.001)); g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(p), m)); }
+  globe.add(g); }
+
+/* ================= STATE ================= */
+const ENT = [], POLY = [], MICRO = [], ENT_CC = {};
+let elapsed = 0, introDone = false, landReady = false, sel = null, hov = null, pending = null, fly = null, flying = false, resumeAt = 0, paused = REDUCE, showNames = true, shot = false;
+let zoomT = 7.2; const ZMIN = 2.4, ZMAX = 12;
+const REST = {};
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const game = { on: false, t: null, n: 0, tot: 10, sc: 0, tries: 0, done: false, msg: '', over: false, seen: new Set() };
+
+/* ================= TOPO ================= */
+function decodeTopo(tp) {
+  const sc = tp.transform.scale, tr = tp.transform.translate;
+  const arcs = tp.arcs.map(a => { let x = 0, y = 0; return a.map(p => { x += p[0]; y += p[1]; return [x * sc[0] + tr[0], y * sc[1] + tr[1]]; }); });
+  const ringOf = idx => { const out = []; idx.forEach(i => { const a = i < 0 ? arcs[~i].slice().reverse() : arcs[i]; for (let k = out.length ? 1 : 0; k < a.length; k++) out.push(a[k]); }); return out; };
+  const geoms = tp.objects.countries.geometries.map(g => ({ id: g.id, name: g.properties && g.properties.name,
+    rings: (g.type === 'Polygon' ? [g.arcs] : g.type === 'MultiPolygon' ? g.arcs : []).flatMap(poly => poly.map(ringOf)) }));
+  return { arcs, geoms };
+}
+async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(u); return r.json(); }
+
+function makeEnt(o) { o.i = ENT.length; o.dots = []; o.dir = toVec(o.lat, o.lon, 1); o.dir.normalize(); ENT.push(o); if (o.cc) ENT_CC[o.cc] = o; return o; }
+const countryAt = (lat, lon) => { let best = null;
+  for (const g of POLY) { if (lon < g.bb[0] || lon > g.bb[2] || lat < g.bb[1] || lat > g.bb[3]) continue;
+    for (const r of g.rings) if (inRing(lon, lat, r)) { if (!best || g.area < best.area) best = g; break; } }
+  return best; };
+
+function buildEntities(dec) {
+  dec.geoms.forEach(g => {
+    if (!g.rings.length) return;
+    const c = g.id != null && g.id !== '' ? byN3[Number(g.id)] : null;
+    let big = null, ba = -1, x0 = 999, x1 = -999, y0 = 999, y1 = -999;
+    g.rings.forEach(r => { let a0 = 999, a1 = -999, b0 = 999, b1 = -999;
+      r.forEach(p => { a0 = Math.min(a0, p[0]); a1 = Math.max(a1, p[0]); b0 = Math.min(b0, p[1]); b1 = Math.max(b1, p[1]); });
+      x0 = Math.min(x0, a0); x1 = Math.max(x1, a1); y0 = Math.min(y0, b0); y1 = Math.max(y1, b1);
+      if ((a1 - a0) * (b1 - b0) > ba) { ba = (a1 - a0) * (b1 - b0); big = [a0, b0, a1, b1]; } });
+    const lon = (big[0] + big[2]) / 2, lat = (big[1] + big[3]) / 2, span = Math.max((big[2] - big[0]) * Math.cos(lat * DEG), big[3] - big[1]);
+    const en = (c && regName(c.cc, false)) || g.name || '?', uz = (c && regName(c.cc, true)) || OVR[g.name] || en;
+    const e = makeEnt({ id: c ? c.cc : 'x-' + slug(g.name), c, cc: c ? c.cc : null, n: { uz, en }, lat, lon, micro: false,
+      zoom: clamp(R * (1 + span * DEG * .65 / .414), 2.9, 9.4), rings: g.rings, bb: [x0, y0, x1, y1], area: (x1 - x0) * (y1 - y0) });
+    POLY.push(e);
+  });
+  // poligoni yo'q mayda davlatlar: nuqta sifatida
+  C.forEach(c => { if (ENT_CC[c.cc]) return;
+    const e = makeEnt({ id: c.cc, c, cc: c.cc, n: { uz: regName(c.cc, true) || c.cc, en: regName(c.cc, false) || c.cc }, lat: c.lat, lon: c.lon, micro: true, zoom: 3.0, rings: [], bb: [0, 0, 0, 0], area: 0 });
+    MICRO.push(e); });
+  const sorted = POLY.slice().sort((a, b) => b.area - a.area); sorted.forEach((e, k) => { e.rk = k; });
+  MICRO.forEach(e => { e.rk = 9999; });
+}
+
+/* ================= QURUQLIK NUQTALARI / CHEGARALAR ================= */
+const landMat = new THREE.PointsMaterial({ color: 0xffffff, vertexColors: true, size: .05, map: tex, transparent: true, opacity: 0, depthWrite: false, sizeAttenuation: true, blending: THREE.AdditiveBlending });
+let landGeo = null, baseCol = null, landCol = null;
+const CY = [0, .94, 1];
+function buildLand() {
+  const rows = [];
+  for (let lat = -86, row = 0; lat <= 86; lat += 1.4, row++) { const n = Math.max(1, Math.round(360 * Math.cos(lat * DEG) / 1.4)), off = (row % 2) * .5;
+    for (let i = 0; i < n; i++) rows.push([lat, -180 + (i + off) * 360 / n]); }
+  const pos = [], idx = [], lats = []; let k = 0;
+  (function step() {
+    const end = Math.min(rows.length, k + 450);
+    for (; k < end; k++) { const la = rows[k][0], lo = rows[k][1], e = countryAt(la, lo); if (e) { const v = toVec(la, lo, R); pos.push(v.x, v.y, v.z); idx.push(e.i); lats.push(la); } }
+    if (k < rows.length) { setTimeout(step, 0); return; }
+    landGeo = new THREE.BufferGeometry(); landGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    baseCol = new Float32Array(pos.length); landCol = new Float32Array(pos.length);
+    const uz = ENT_CC.UZ;
+    for (let i = 0; i < idx.length; i++) { const e = ENT[idx[i]]; e.dots.push(i); let c = CY;
+      if (uz && e === uz) { const t = (lats[i] - uz.bb[1]) / (uz.bb[3] - uz.bb[1]); c = t > .62 ? [.12, .7, 1] : t > .38 ? [1, 1, 1] : [.16, 1, .38]; }
+      baseCol[i * 3] = c[0]; baseCol[i * 3 + 1] = c[1]; baseCol[i * 3 + 2] = c[2]; }
+    landCol.set(baseCol); landGeo.setAttribute('color', new THREE.BufferAttribute(landCol, 3));
+    const pts = new THREE.Points(landGeo, landMat); pts.frustumCulled = false; globe.add(pts); landReady = true;
+    $('load').style.opacity = 0;
+  })();
+}
+const HOVC = [1, 1, 1], SELC = [1, .94, .12];
+function paint(e, mode) {
+  if (!e || !landGeo || !e.dots.length || e.cc === 'UZ') return;
+  const col = mode === 2 ? SELC : mode === 1 ? HOVC : null;
+  for (const i of e.dots) { const s = col || [baseCol[i * 3], baseCol[i * 3 + 1], baseCol[i * 3 + 2]]; landCol[i * 3] = s[0]; landCol[i * 3 + 1] = s[1]; landCol[i * 3 + 2] = s[2]; }
+  landGeo.attributes.color.needsUpdate = true;
+}
+const bordG = new THREE.Group(); globe.add(bordG);
+function buildBorders(arcs) {
+  const pos = [];
+  arcs.forEach(a => { for (let i = 0; i < a.length - 1; i++) {
+    const p = a[i], q = a[i + 1];
+    if (Math.abs(q[0] - p[0]) > 180 || (p[1] < -89.5 && q[1] < -89.5)) continue;
+    const n = Math.max(1, Math.ceil(Math.hypot((q[0] - p[0]) * Math.cos(p[1] * DEG), q[1] - p[1]) / 1.5));
+    for (let k = 0; k < n; k++) {
+      const a0 = toVec(p[1] + (q[1] - p[1]) * k / n, p[0] + (q[0] - p[0]) * k / n, R * 1.002), a1 = toVec(p[1] + (q[1] - p[1]) * (k + 1) / n, p[0] + (q[0] - p[0]) * (k + 1) / n, R * 1.002);
+      pos.push(a0.x, a0.y, a0.z, a1.x, a1.y, a1.z); } } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  const ln = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x4fd8ff, transparent: true, opacity: .42, blending: THREE.AdditiveBlending, depthWrite: false }));
+  ln.frustumCulled = false; bordG.add(ln);
+}
+// mayda davlatlar (poligonsiz) — sariq nuqta
+let microDots = null;
+function buildMicro() { if (!MICRO.length) return;
+  microDots = dotsOf(MICRO.flatMap(e => { const v = toVec(e.lat, e.lon, S * 1.003); return [v.x, v.y, v.z]; }), .09, 0xfff01f); globe.add(microDots); }
+
+// tanlangan davlat konturi + poytaxt belgisi
+const selG = new THREE.Group(); globe.add(selG); let selAnim = null;
+const selMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false });
+const selGlow = new THREE.PointsMaterial({ color: 0xffffff, size: .09, map: tex, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false });
+const capMk = dotsOf([0, 0, 0], .17, 0xfff01f); capMk.visible = false; globe.add(capMk);
+const capLb = document.createElement('div'); capLb.className = 'lb cap'; $('labels').appendChild(capLb); let capDir = null;
+const capName = e => e.cc === 'UZ' ? 'Toshkent' : (e.c ? e.c.cap : '');
+function worldSel(e) {
+  while (selG.children.length) { const o = selG.children.pop(); o.geometry.dispose(); }
+  selAnim = null; capMk.visible = false; capDir = null; capLb.style.opacity = 0; if (!e) return;
+  if (e.rings.length) { const sp = [];
+    e.rings.forEach(r => { if (r.length < 4) return; const pts = ringPts(r, .3, R * 1.004); for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if (a.distanceTo(b) > .6) continue; sp.push(a.x, a.y, a.z, b.x, b.y, b.z); } });
+    const g1 = new THREE.BufferGeometry(), g2 = new THREE.BufferGeometry();
+    g1.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); g2.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+    const l1 = new THREE.LineSegments(g1, selMat), p1 = new THREE.Points(g2, selGlow); l1.frustumCulled = p1.frustumCulled = false;
+    selG.add(l1, p1); selAnim = { g1, g2, n: sp.length / 3, t: 0 }; }
+  if (e.c) { setPt(capMk, 0, toVec(e.c.lat, e.c.lon, S * 1.004)); capMk.visible = true; capDir = toVec(e.c.lat, e.c.lon, 1); capLb.textContent = capName(e); }
+}
+
+/* ================= INFO KARTA ================= */
+function renderInfo() {
+  const el = $('info'); if (!sel || game.on && !game.done) { el.style.display = 'none'; return; }
+  const e = sel, cc = e.cc, f = cc ? FD[cc] : null, x = cc ? REST[cc] : null; el.style.display = 'block';
+  let h = `<div class="hd"><b>${esc(e.n.uz)}</b><button class="x" type="button" aria-label="Yopish">×</button></div>`;
+  if (cc) h += `<div class="flagbox"><img class="flag" src="https://flagcdn.com/w320/${cc.toLowerCase()}.png" alt="${esc(e.n.uz)} bayrog'i" data-cc="${cc}"></div>`;
+  else { h += '<div class="note">Bu hudud mustaqil davlat sifatida ro\'yxatga olinmagan, shuning uchun alohida bayroq ma\'lumoti yo\'q.</div>'; }
+  if (cc) {
+    if (f) { const age = new Date().getFullYear() - f.y;
+      h += `<div class="date"><small>Davlat bayrog'i qabul qilingan sana</small><strong>${fmtDate(f)}</strong><span>${age > 0 ? age + ' yil oldin' : 'shu yil'}</span></div>`;
+      if (f.x) h += `<div class="note">${esc(f.x)}</div>`;
+    } else h += '<div class="note">Bu hudud uchun qabul qilingan sana kiritilmagan.</div>';
+    const rows = [];
+    if (e.c) rows.push(['Poytaxt', esc(capName(e))]);
+    if (x && x.pop) rows.push(['Aholi', fmtN(x.pop)]);
+    if (x && x.area) rows.push(['Maydon', fmtN(Math.round(x.area)) + ' km²']);
+    if (rows.length) h += '<div class="kv">' + rows.map(r => `<span>${r[0]}</span><b>${r[1]}</b>`).join('') + '</div>';
+    if (cc === 'UZ') {
+      h += `<div class="sec2"><h4>Bayroq ramzlari</h4><div class="uzk">
+        <div style="color:#1eb4e8"><i style="background:#1eb4e8"></i><span style="color:var(--ink)"><b>Ko'k</b> — musaffo osmon va suv; Amir Temur bayrog'i rangi sifatida ham talqin qilinadi.</span></div>
+        <div style="color:#fff"><i style="background:#fff"></i><span style="color:var(--ink)"><b>Oq</b> — tinchlik va poklik, ezgu niyatlar ramzi.</span></div>
+        <div style="color:#39c85a"><i style="background:#39c85a"></i><span style="color:var(--ink)"><b>Yashil</b> — tabiat, yangilanish va hosildorlik.</span></div>
+        <div style="color:#e53050"><i style="background:#e53050"></i><span style="color:var(--ink)"><b>Qizil ingichka chiziqlar</b> — tanadagi hayot kuchi.</span></div>
+        <div style="color:#fff"><i style="background:#fff;border-radius:50%"></i><span style="color:var(--ink)"><b>Yarim oy</b> — yosh, mustaqil davlatning tug'ilishi; <b>12 yulduz</b> — yilning 12 oyi ramzi sifatida talqin qilinadi.</span></div>
+        </div></div>`;
+    }
+    if (NT[cc]) h += `<div class="sec2"><h4>Bayroq haqida</h4><p>${esc(NT[cc])}</p></div>`;
+    if (x && x.alt && cc !== 'UZ') h += `<div class="sec2"><h4>Tavsif (inglizcha, avtomatik)</h4><p style="color:var(--dim)">${esc(x.alt)}</p></div>`;
+  }
+  el.innerHTML = h;
+}
+$('info').addEventListener('error', ev => { const t = ev.target; if (t && t.tagName === 'IMG' && t.dataset.cc) t.outerHTML = '<span class="emo">' + emo(t.dataset.cc) + '</span>'; }, true);
+$('info').addEventListener('click', e => { if (e.target.closest('.x')) closeSel(); });
+async function loadRest() {
+  try { const a = new AbortController(); setTimeout(() => a.abort(), 9000);
+    const B = await fetch('https://restcountries.com/v3.1/all?fields=cca3,population,area,flags', { signal: a.signal }).then(r => r.json());
+    B.forEach(b => { const c = byA3[b.cca3]; if (c) REST[c.cc] = { pop: b.population, area: b.area, alt: b.flags && b.flags.alt }; });
+    if (sel) renderInfo();
+  } catch (e) { }
+}
+
+/* ================= SELECT / FLY ================= */
+function flyDir(d, z) {
+  const q0 = globe.quaternion.clone(), q1 = new THREE.Quaternion().setFromUnitVectors(d, Z);
+  const ang = 2 * Math.acos(Math.min(1, Math.abs(q0.dot(q1))));
+  fly = { t: 0, q0, q1, z0: camera.position.z, z1: z, dur: .9 + .9 * Math.min(1, ang / Math.PI) }; flying = true; zoomT = z;
+}
+function select(e, go) {
+  if (go === undefined) go = true;
+  if (!introDone) { pending = e; return; }
+  if (sel && sel !== e) paint(sel, 0);
+  sel = e; if (e) paint(e, 2); worldSel(e); renderInfo();
+  lbls.forEach(l => l.d.classList.toggle('sel', l.e === sel));
+  try { if (e) history.replaceState(null, '', '#' + (e.cc || e.id)); } catch (x) { }
+  if (go && e) flyDir(e.dir, e.zoom);
+}
+function closeSel() { if (sel) paint(sel, 0); sel = null; worldSel(null); renderInfo(); lbls.forEach(l => l.d.classList.remove('sel')); try { history.replaceState(null, '', location.pathname); } catch (x) { } }
+
+/* ================= TASHQI UI ================= */
+const lbls = [];
+const tip = $('tip'); let tipHtml = '';
+function showTip(html, x, y) {
+  if (html !== tipHtml) { tip.innerHTML = html; tipHtml = html; }
+  tip.style.opacity = 1; const w = tip.offsetWidth, h = tip.offsetHeight; let px = x + 16, py = y + 16;
+  if (px + w > innerWidth - 8) px = x - w - 12; if (py + h > innerHeight - 8) py = y - h - 12;
+  tip.style.transform = 'translate(' + Math.round(px) + 'px,' + Math.round(py) + 'px)';
+}
+const hideTip = () => { tip.style.opacity = 0; };
+const _w = new THREE.Vector3(), _v = new THREE.Vector3(), _c = new THREE.Vector3();
+function updateLabels() {
+  const W = mount.clientWidth || innerWidth, H = mount.clientHeight || innerHeight;
+  const off = !showNames || !introDone || (game.on && !game.done);
+  const lim = clamp((9.5 - camera.position.z) * 20, 14, 220), cand = [];
+  for (const l of lbls) {
+    if (off) { l.d.style.opacity = 0; continue; }
+    const e = l.e; if (e !== sel && e.rk > lim) { l.d.style.opacity = 0; continue; }
+    _w.copy(e.dir).multiplyScalar(S).applyMatrix4(globe.matrixWorld); _c.copy(camera.position).sub(_w);
+    if (_w.clone().normalize().dot(_c.clone().normalize()) < .16) { l.d.style.opacity = 0; continue; }
+    _v.copy(_w).project(camera);
+    cand.push({ l, x: (_v.x * .5 + .5) * W + 8, y: (-_v.y * .5 + .5) * H - 8, pr: e === sel ? -1 : e.rk });
+  }
+  cand.sort((a, b) => a.pr - b.pr); const placed = [], shown = new Set();
+  for (const c of cand) { const w = c.l.d.textContent.length * 6.4 + 12, h = 15; let ok = true;
+    for (const p of placed) if (c.x < p.x + p.w + 4 && c.x + w + 4 > p.x && c.y < p.y + p.h + 3 && c.y + h + 3 > p.y) { ok = false; break; }
+    if (ok || c.pr === -1) { placed.push({ x: c.x, y: c.y, w, h }); shown.add(c.l); c.l.d.style.transform = 'translate3d(' + c.x.toFixed(1) + 'px,' + c.y.toFixed(1) + 'px,0)'; c.l.d.style.opacity = 1; } }
+  for (const l of lbls) if (!shown.has(l)) l.d.style.opacity = 0;
+  // poytaxt yorlig'i
+  if (capDir && !off) { _w.copy(capDir).multiplyScalar(S).applyMatrix4(globe.matrixWorld); _c.copy(camera.position).sub(_w);
+    if (_w.clone().normalize().dot(_c.clone().normalize()) > .16) { _v.copy(_w).project(camera);
+      capLb.style.transform = 'translate3d(' + ((_v.x * .5 + .5) * W + 8).toFixed(1) + 'px,' + ((-_v.y * .5 + .5) * H + 4).toFixed(1) + 'px,0)'; capLb.style.opacity = 1; } else capLb.style.opacity = 0;
+  } else capLb.style.opacity = 0;
+}
+
+/* ================= O'YIN (viktorina) ================= */
+function gPool() { return ENT.filter(e => e.cc && FD[e.cc]); }
+function gOpen() { game.on = true; game.over = false; game.t = null; $('game').classList.add('on'); closeSel(); gRender(); }
+function gClose() { game.on = false; game.t = null; $('game').classList.remove('on'); $('gm').setAttribute('aria-pressed', 'false'); closeSel(); }
+function gStart() { game.sc = 0; game.n = 0; game.seen.clear(); game.over = false; gNext(); }
+function gNext() {
+  if (game.n >= game.tot) { game.t = null; game.over = true; closeSel(); gRender(); return; }
+  let P = gPool().filter(e => !game.seen.has(e.cc)); if (!P.length) { game.seen.clear(); P = gPool(); }
+  game.t = P[Math.floor(Math.random() * P.length)]; game.seen.add(game.t.cc);
+  game.n++; game.tries = 0; game.done = false; game.msg = ''; closeSel(); fly = null; flying = false; zoomT = 7.2; gRender();
+}
+function gReveal(showAns) { game.done = true; if (showAns) game.msg = "Javob: " + game.t.n.uz; select(game.t, true); gRender(); }
+function gTap(e) {
+  if (!e) return;
+  if (e === game.t) { const pts = game.tries ? 5 : 10; game.sc += pts; game.msg = "To'g'ri! +" + pts + " ball"; gReveal(false); }
+  else { game.tries++; if (game.tries >= 3) gReveal(true); else { game.msg = "Yo'q, bu " + e.n.uz + ". Yana urinib ko'ring (" + game.tries + "/3)"; gRender(); } }
+}
+function gRender() {
+  const p = $('game'); let h = '<div class="hd"><b>Bayroq viktorinasi</b><button class="x" type="button" data-g="close">×</button></div>';
+  if (game.over) h += `<div class="q">Tugadi! Natija: ${game.sc} / ${game.tot * 10}</div><div class="row2"><button class="chip" type="button" data-g="start">Qayta o'ynash</button></div>`;
+  else if (!game.t) h += `<div class="q">Bayroq ko'rsatiladi — siz globusdan shu davlatni bosing. ${game.tot} ta savol, har biriga 3 urinish.</div><div class="row2"><button class="chip" type="button" data-g="start">Boshlash</button></div>`;
+  else { const t = game.t;
+    h += `<div class="sc">Savol ${game.n}/${game.tot} · Ball: ${game.sc}</div><div class="q">${game.done ? esc(t.n.uz) : 'Bu qaysi davlat bayrog\'i? Globusdan bosing'}</div>`;
+    h += `<div class="flagbox"><img class="flag" src="https://flagcdn.com/w320/${t.cc.toLowerCase()}.png" alt="" data-cc="${t.cc}"></div>`;
+    if (game.msg) h += '<div class="msg">' + esc(game.msg) + '</div>';
+    h += '<div class="row2">' + (game.done ? `<button class="chip" type="button" data-g="next">${game.n >= game.tot ? 'Natija' : 'Keyingisi'}</button>` : '<button class="chip" type="button" data-g="skip">Bilmayman</button>') + '</div>'; }
+  p.innerHTML = h;
+}
+$('game').addEventListener('error', ev => { const t = ev.target; if (t && t.tagName === 'IMG' && t.dataset.cc) t.outerHTML = '<span class="emo">' + emo(t.dataset.cc) + '</span>'; }, true);
+$('game').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-g]'); if (!b) return; const k = b.dataset.g;
+  if (k === 'close') { gClose(); return; }
+  if (k === 'start') { if (!landReady) return; gStart(); return; }
+  if (k === 'skip') { gReveal(true); return; }
+  if (k === 'next') { gNext(); return; }
+});
+
+/* ================= INTERAKSIYA ================= */
+const AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0);
+let vx = 0, vy = 0, dragging = false, lastX = 0, lastY = 0, moved = 0, downT = 0, pinch0 = 0, zoom0 = 0;
+const ptrs = new Map(), mouse = { x: 0, y: 0, dirty: false, on: false };
+const rotScale = () => clamp(camera.position.z / 7.2, .3, 1.4);
+const setZoom = z => { zoomT = clamp(z, ZMIN, ZMAX); };
+function rotateBy(dx, dy) { globe.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(AY, dx).multiply(new THREE.Quaternion().setFromAxisAngle(AX, dy))); }
+const ray = new THREE.Raycaster(), sph = new THREE.Sphere(new THREE.Vector3(), R), hitV = new THREE.Vector3(), nd = new THREE.Vector2();
+function pickAt(cx, cy) {
+  const r = mount.getBoundingClientRect(); nd.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(nd, camera); if (!ray.ray.intersectSphere(sph, hitV)) return null;
+  globe.updateMatrixWorld(true); return globe.worldToLocal(hitV.clone()).normalize();
+}
+function entAt(loc) {
+  const th = .045 * clamp((camera.position.z - R) / 5, .35, 1.5);
+  for (const m of MICRO) if (m.dir.angleTo(loc) < th) return m;
+  const p = locLL(loc); return countryAt(p.lat, p.lon);
+}
+function tap(x, y) {
+  if (!landReady) return; const loc = pickAt(x, y); if (!loc) return; const e = entAt(loc);
+  if (game.on && !game.done) { gTap(e); return; }
+  if (e) select(e, true);
+}
+function setHover(e) {
+  if (e === hov) return; if (hov && hov !== sel) paint(hov, 0); hov = e; if (e && e !== sel) paint(e, 1);
+}
+function hoverStep() {
+  mouse.dirty = false; if (!landReady) return; const loc = pickAt(mouse.x, mouse.y);
+  if (!loc) { setHover(null); hideTip(); mount.style.cursor = 'grab'; return; }
+  const e = entAt(loc); setHover(e);
+  if (game.on && !game.done) { hideTip(); mount.style.cursor = e ? 'pointer' : 'grab'; return; }
+  if (e) showTip('<b>' + esc(e.n.uz) + '</b>' + (e.c ? '<span>' + esc(capName(e)) + '</span>' : ''), mouse.x, mouse.y); else hideTip();
+  mount.style.cursor = e ? 'pointer' : 'grab';
+}
+mount.addEventListener('pointerdown', e => {
+  mount.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); fly = null; flying = false; hideTip();
+  if (ptrs.size === 1) { dragging = true; lastX = e.clientX; lastY = e.clientY; vx = vy = 0; moved = 0; downT = performance.now(); mount.style.cursor = 'grabbing'; }
+  else if (ptrs.size === 2) { dragging = false; const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = zoomT; moved = 99; }
+});
+mount.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId); if (p) { p.x = e.clientX; p.y = e.clientY; }
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0 > 0 && d > 0) setZoom(zoom0 * pinch0 / d); return; }
+  if (dragging && ptrs.size === 1) { const sc = rotScale(), dx = e.clientX - lastX, dy = e.clientY - lastY; moved += Math.abs(dx) + Math.abs(dy);
+    vx = dx * .006 * sc; vy = dy * .006 * sc; rotateBy(vx, vy); lastX = e.clientX; lastY = e.clientY; }
+  else if (e.pointerType === 'mouse') { mouse.x = e.clientX; mouse.y = e.clientY; mouse.dirty = mouse.on = true; }
+});
+function endPtr(e) {
+  const had = ptrs.delete(e.pointerId);
+  if (ptrs.size === 0) { if (dragging && had && e.type === 'pointerup' && moved < 6 && performance.now() - downT < 500) tap(e.clientX, e.clientY);
+    dragging = false; resumeAt = performance.now() + 2500; mount.style.cursor = 'grab'; }
+  else if (ptrs.size === 1) { const a = [...ptrs.values()][0]; lastX = a.x; lastY = a.y; dragging = true; vx = vy = 0; moved = 99; }
+}
+mount.addEventListener('pointerup', endPtr); mount.addEventListener('pointercancel', endPtr);
+mount.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !dragging) { mouse.dirty = mouse.on = false; setHover(null); hideTip(); } });
+mount.addEventListener('wheel', e => { e.preventDefault(); fly = null; flying = false; setZoom(zoomT * Math.exp(clamp(e.deltaY, -120, 120) * .0012)); }, { passive: false });
+addEventListener('keydown', e => {
+  const tn = e.target.tagName; if (tn === 'INPUT' || tn === 'TEXTAREA') return;
+  const k = { ArrowLeft: [-.08, 0], ArrowRight: [.08, 0], ArrowUp: [0, -.08], ArrowDown: [0, .08] }[e.key];
+  if (k) { fly = null; flying = false; rotateBy(k[0] * rotScale(), k[1] * rotScale()); e.preventDefault(); return; }
+  if (e.key === '+' || e.key === '=') setZoom(zoomT * .85); else if (e.key === '-' || e.key === '_') setZoom(zoomT / .85); else if (e.key === 'Escape') closeSel();
+});
+const byHash = () => { let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { } return ENT.find(e => e.cc === h || e.id === h); };
+addEventListener('hashchange', () => { const c = byHash(); if (c && c !== sel && introDone) select(c, true); });
+
+/* ================= PANELLAR / TUGMALAR ================= */
+function tg(id, init, fn) { const b = $(id), set = v => b.setAttribute('aria-pressed', String(v)); set(init); b.onclick = () => { const v = b.getAttribute('aria-pressed') !== 'true'; set(v); fn(v); }; }
+tg('ps', REDUCE, v => { paused = v; resumeAt = performance.now() + 1500; });
+tg('nms', true, v => { showNames = v; });
+tg('bor', true, v => { bordG.visible = v; });
+tg('crt', false, v => document.body.classList.toggle('crt', v));
+tg('gm', false, v => { if (v) { if (!landReady) { $('gm').setAttribute('aria-pressed', 'false'); return; } gOpen(); } else gClose(); });
+$('rnd').onclick = () => { if (!introDone || !landReady) return; if (game.on) gClose(); const P = ENT.filter(e => e.cc && FD[e.cc]); select(P[Math.floor(Math.random() * P.length)], true); };
+$('fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+if (!document.documentElement.requestFullscreen) $('fs').style.display = 'none';
+$('ss').onclick = () => { shot = true; };
+$('uzb').onclick = () => { if (game.on) gClose(); const e = ENT_CC.UZ; if (e) select(e, true); };
+$('pt').onclick = () => { const m = $('ui').classList.toggle('min'); $('pt').setAttribute('aria-expanded', String(!m)); };
+if (innerWidth < 700) { $('ui').classList.add('min'); $('pt').setAttribute('aria-expanded', 'false'); }
+function findEnt(q) {
+  q = q.trim().toLowerCase().replace(/[ʻʼ‘’`´]/g, "'"); if (!q) return null;
+  const nrm = s => String(s || '').toLowerCase().replace(/[ʻʼ‘’`´]/g, "'");
+  const names = e => [nrm(e.n.uz), nrm(e.n.en), nrm(e.c ? capName(e) : ''), nrm(e.cc)];
+  return ENT.find(e => names(e).includes(q)) || ENT.find(e => names(e).some(s => s.startsWith(q))) || ENT.find(e => names(e).some(s => s.includes(q)));
+}
+const goQ = () => { const c = findEnt($('q').value); if (c && introDone) { if (game.on) gClose(); select(c, true); $('q').blur(); } };
+$('q').addEventListener('input', e => { if (e.inputType === undefined || e.inputType === 'insertReplacementText') goQ(); });
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') goQ(); });
+
+// 18-noyabr banneri
+const MINI = '<img class="mini" alt="" src="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 20 10\'%3E%3Crect width=\'20\' height=\'3.2\' fill=\'%231eb4e8\'/%3E%3Crect y=\'3.2\' width=\'20\' height=\'.3\' fill=\'%23e53050\'/%3E%3Crect y=\'3.5\' width=\'20\' height=\'3\' fill=\'%23fff\'/%3E%3Crect y=\'6.5\' width=\'20\' height=\'.3\' fill=\'%23e53050\'/%3E%3Crect y=\'6.8\' width=\'20\' height=\'3.2\' fill=\'%2339c85a\'/%3E%3Ccircle cx=\'3.2\' cy=\'1.6\' r=\'.95\' fill=\'%23fff\'/%3E%3Ccircle cx=\'3.55\' cy=\'1.6\' r=\'.85\' fill=\'%231eb4e8\'/%3E%3C/svg%3E">';
+(function () { const d = new Date(), b = $('banner');
+  if (d.getMonth() === 10 && d.getDate() === 18) { b.innerHTML = MINI + "Bugun — Davlat bayrog'i qabul qilingan kun! Bayramingiz muborak!"; b.classList.add('on'); }
+  else { b.innerHTML = MINI + "18-noyabr — O'zbekiston Davlat bayrog'i qabul qilingan kun (1991)"; b.classList.add('on'); } })();
+
+/* ================= YUKLASH ================= */
+async function loadWorld() {
+  let topo = null;
+  for (const u of ['https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json', 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json']) { try { topo = await getJSON(u); break; } catch (e) { } }
+  if (!topo) { $('load').textContent = "Xarita ma'lumoti yuklanmadi. Internetni tekshiring."; return; }
+  const dec = decodeTopo(topo); buildBorders(dec.arcs); buildEntities(dec); buildMicro();
+  ENT.forEach(e => { const d = document.createElement('div'); d.className = 'lb'; d.textContent = e.n.uz; $('labels').appendChild(d); lbls.push({ e, d }); });
+  const dl = $('cl'); ENT.slice().sort((a, b) => a.n.uz.localeCompare(b.n.uz)).forEach(e => { const o = document.createElement('option'); o.value = e.n.uz; dl.appendChild(o); });
+  buildLand(); loadRest();
+}
+
+/* ================= KADR TSIKLI ================= */
+function resize() {
+  const w = mount.clientWidth || 1, h = mount.clientHeight || 1, a = w / h;
+  renderer.setSize(w, h); camera.aspect = a;
+  camera.fov = a < .95 ? Math.min(80, 2 * Math.atan(Math.tan(22.5 * DEG) * (.95 / a)) / DEG) : 45;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(mount); resize();
+
+const clock = new THREE.Clock(); let raf = 0, hf = 0;
+function animate() {
+  raf = requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), .05), d60 = dt * 60; elapsed += dt;
+  if (!introDone) {
+    const k = REDUCE ? 1 : Math.min(elapsed / 2.4, 1), e = 1 - Math.pow(1 - k, 3);
+    camera.position.z = 7.2 + (1 - e) * 6; globe.rotation.y = (1 - e) * 1.4;
+    if (k >= 1) { introDone = true; globe.rotation.y = 0; }
+  }
+  if (landReady && landMat.opacity < 1) landMat.opacity = Math.min(1, landMat.opacity + dt * 1.4);
+  if (introDone && landReady && !sel && !pending && !game.on && !byHashOnce.done) { byHashOnce.done = true; select(byHash() || ENT_CC.UZ, true); }
+  if (introDone && pending && landReady) { const p = pending; pending = null; select(p, true); }
+  if (fly) { fly.t += dt / fly.dur; const k = Math.min(fly.t, 1); globe.quaternion.slerpQuaternions(fly.q0, fly.q1, ease(k)); camera.position.z = fly.z0 + (fly.z1 - fly.z0) * ease(k);
+    if (k >= 1) { fly = null; flying = false; resumeAt = performance.now() + 6000; } }
+  if (selAnim) { selAnim.t += dt / 1.1; const n = Math.floor(selAnim.n * ease(Math.min(1, selAnim.t)));
+    selAnim.g1.setDrawRange(0, n - n % 2); selAnim.g2.setDrawRange(0, n); selMat.opacity = .75 + .25 * Math.sin(elapsed * 4); }
+  if (capMk.visible) capMk.material.size = .17 + .04 * Math.sin(elapsed * 5);
+  if (!dragging && !flying && ptrs.size === 0) {
+    const auto = !paused && performance.now() > resumeAt ? .0045 * d60 * .6 * (sel ? .25 : 1) * Math.min(1.2, camera.position.z / 7.2) : 0;
+    const dk = Math.pow(.93, d60); rotateBy(vx + auto, vy); vx *= dk; vy *= dk;
+  }
+  if (!fly && introDone) camera.position.z += (zoomT - camera.position.z) * Math.min(1, dt * 9);
+  stars.quaternion.identity().slerp(globe.quaternion, .12);
+  if ((mouse.dirty || (mouse.on && (++hf & 7) === 0)) && !dragging && ptrs.size === 0) hoverStep();
+  renderer.render(scene, camera);
+  updateLabels();
+  if (shot) { shot = false; const a = document.createElement('a'), cv = document.createElement('canvas'), rc = renderer.domElement; cv.width = rc.width; cv.height = rc.height;
+    const x2 = cv.getContext('2d'); x2.fillStyle = '#05060d'; x2.fillRect(0, 0, cv.width, cv.height); x2.drawImage(rc, 0, 0); a.href = cv.toDataURL('image/png'); a.download = 'bayroqlar-globusi.png'; a.click(); }
+}
+const byHashOnce = { done: false };
+document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf) { clock.getDelta(); animate(); } });
+if (paused) resumeAt = Infinity;
+loadWorld(); animate();
+}
+
+function fail(e) { console.error(e); $('err').style.display = 'block'; }
+function start() {
+  const run = () => { try { boot(); } catch (e) { fail(e); } };
+  if (window.THREE) { run(); return; }
+  const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'; s.onload = run; s.onerror = () => fail('three.js failed to load');
+  document.head.appendChild(s);
+}
+start();
+</script>
+</body>
+</html>
